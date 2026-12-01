@@ -96,10 +96,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;   /* меню строго по центру, независимо от ширины логотипа и кнопки */
   align-items: end;
-  padding: var(--space-32) var(--space-48) var(--space-16);
+  padding: 25px var(--space-48) var(--space-16);   /* низ строки на y=97, как в макете: меню и кнопка заканчиваются на 97, логотип на 100 */
 }
-.header__logo { width: 177px; height: 65px; justify-self: start; }
-.header__logo img { width: 177px; height: 65px; }
+.header__logo { width: 196px; height: 72px; justify-self: start; position: relative; top: 3px; }
+.header__logo img { width: 196px; height: 72px; }
 
 .nav { display: flex; align-items: center; }
 .nav__link {
@@ -132,6 +132,21 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .btn-buy__text { padding-top: 6px; }
 .btn-buy__icon { width: 24px; height: 24px; transform: scaleX(-1); }
 
+/* «Смотреть всю афишу»: жёлтая кнопка на всю ширину под карточками */
+.btn-all {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-8);
+  height: 72px; padding: var(--space-4) var(--space-24);
+  background: var(--yellow); border-radius: var(--radius-s);
+  font-size: 28px; white-space: nowrap;
+  transition: background .2s, color .2s;
+}
+.btn-all:hover { background: var(--black); color: var(--white); }
+.btn-all:hover .btn-all__icon { filter: brightness(0) invert(1); }
+.btn-all__text { padding-top: 6px; }
+.btn-all__icon { width: 24px; height: 24px; transition: transform .3s var(--ease-out), filter .2s; }
+.btn-all:hover .btn-all__icon { transform: translateY(-2px) rotate(-8deg); }
+.btn-all:active { transform: scale(.98); }
+
 /* ───────── Первый экран ───────── */
 .hero { position: relative; padding: var(--space-16) var(--space-16) var(--space-80); }
 
@@ -147,59 +162,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* Лучи как свет сценических прожекторов: 32 луча (16 широких и 16 узких, шаг 22,5°) из точки (990; 377) макета.
    Четыре слоя по 8 лучей. Каждый слой сам по себе: качается из стороны в сторону, меняет ширину и
    разгорается/гаснет. Фазы разные, поэтому свет «переливается», а не мигает разом. */
-@property --w    { syntax: "<angle>"; inherits: false; initial-value: 7deg; }
-@property --sway { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-
-@property --r    { syntax: "<length>"; inherits: true; initial-value: 1800px; }
-@property --grow { syntax: "<number>"; inherits: false; initial-value: 1; }
-
-.hero__rays {
-  --r: 1800px;
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  filter: blur(6px);                 /* мягкие края лучей */
-  /* маска-круг из точки лучей: при росте --r лучи «выстреливают» от центра наружу */
-  -webkit-mask-image: radial-gradient(circle at 52.43% calc(377px + var(--sh)), #000 calc(var(--r) - 240px), transparent var(--r));
-          mask-image: radial-gradient(circle at 52.43% calc(377px + var(--sh)), #000 calc(var(--r) - 240px), transparent var(--r));
-}
-.rays-wait:not(.is-loaded) .hero__rays { --r: 0px; }
-.is-loaded .hero__rays { animation: ray-shoot 3.2s cubic-bezier(.3, .45, .4, 1) backwards; }
-@keyframes ray-shoot { from { --r: 0px; } to { --r: 1800px; } }
-@keyframes ray-grow  { from { --grow: 0; } to { --grow: 1; } }
-.rays__layer {
-  --ray: rgba(255, 255, 255, .12);   /* в макете 8%; на жёлтом серые не читались, поэтому белые и чуть плотнее */
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(from calc(var(--from) + var(--sway)) at 52.43% calc(377px + var(--sh)),
-    var(--ray) 0deg calc(var(--w) * var(--grow) / 2),
-    transparent calc(var(--w) * var(--grow) / 2 + .3deg) calc(var(--p, 45deg) - var(--w) * var(--grow) / 2 - .3deg),
-    var(--ray) calc(var(--p, 45deg) - var(--w) * var(--grow) / 2) var(--p, 45deg));
-  --w: var(--w0);
-  animation:
-    ray-breathe var(--dur) ease-in-out infinite alternate,
-    ray-sway    calc(var(--dur) * 1.4) ease-in-out infinite alternate,
-    ray-glow    var(--glow) ease-in-out var(--gd, 0s) infinite alternate;
-}
-.is-loaded .rays__layer {
-  animation:
-    ray-breathe var(--dur) ease-in-out infinite alternate,
-    ray-sway    calc(var(--dur) * 1.4) ease-in-out infinite alternate,
-    ray-glow    var(--glow) ease-in-out var(--gd, 0s) infinite alternate,
-    ray-grow    3s cubic-bezier(.3, .45, .4, 1) .08s backwards;
-}
-@keyframes ray-breathe { from { --w: var(--w0); } to { --w: var(--w1); } }
-@keyframes ray-sway    { from { --sway: calc(var(--s) * -1); } to { --sway: var(--s); } }
-@keyframes ray-glow    { from { opacity: .6; } to { opacity: 1; } }   /* лучи не гаснут совсем */
-/* широкие: 4° ↔ 10,4° (середина 7,2°), узкие: 1,5° ↔ 5,1° (середина 3,3°); качание ±3…4°, в противофазе у соседей */
-.rays__layer--a1 { --from: .8deg;   --w0: 4deg;    --w1: 10.4deg; --s: 3.5deg;  --dur: 3.33s;   --glow: 3s; }
-.rays__layer--a2 { --from: 23.3deg; --w0: 10.4deg; --w1: 4deg;    --s: -3.5deg; --dur: 3.33s;   --glow: 3s; --gd: -1.5s; }
-.rays__layer--b1 { --from: 11.5deg; --w0: 1.5deg;  --w1: 5.1deg;  --s: -4deg;   --dur: 4.33s; --glow: 4s;   --gd: -0.67s; }
-.rays__layer--b2 { --from: 34deg;   --w0: 5.1deg;  --w1: 1.5deg;  --s: 4deg;    --dur: 4.33s; --glow: 4s;   --gd: -2.67s; }
-/* два дополнительных набора по 16 лучей между основными (всего 64 луча, период 22,5°): гуще и без «пустых» мест */
-.rays__layer--c  { --p: 22.5deg; --from: 6.15deg; --w0: 1.5deg; --w1: 4.8deg; --s: 3deg;  --dur: 3.67s; --glow: 3.33s;   --gd: -1s; }
-.rays__layer--d  { --p: 22.5deg; --from: 17.4deg; --w0: 4.8deg; --w1: 1.5deg; --s: -3deg; --dur: 3.67s; --glow: 3.33s;   --gd: -2.33s; }
+/* Лучи рисует js/main.js на маленьком canvas (1/6 размера) и растягивает на весь блок: края получаются мягкими без blur,
+   а кадр стоит копейки (раньше браузер на каждом кадре перерисовывал шесть градиентов на весь экран + blur, и лучи «дёргались»). */
+.hero__rays { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hero__rays canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
 .hero__title {
   position: absolute;
@@ -307,16 +273,28 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-40);
+  gap: var(--space-24);   /* как в макете: 24 между блоками; у ленты дат ещё 16 своих отступов сверху и снизу */
   padding: var(--space-80) var(--space-48);
 }
 .afisha__head { display: flex; flex-direction: column; align-items: center; gap: var(--space-24); }
 .afisha__title { font-family: var(--font-display); font-weight: 700; font-size: 72px; line-height: 1.1; text-align: center; }
 .afisha__note { font-size: 28px; text-align: center; }
-.afisha__top { display: flex; flex-direction: column; gap: var(--space-40); }
+.afisha__top { display: contents; }   /* обёртка не создаёт блок: лента дат липнет в пределах всей афиши, а не только шапки */
 
 /* Лента дат */
-.dates { position: relative; height: 88px; }
+/* Лента дат липкая: при прокрутке афиши остаётся сверху. Отступы 16 сверху и снизу, фон и скругление 24 — как в макете. */
+.dates {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 120px;
+  margin: 0 -16px;      /* подложка шире на 16 с каждого бока, а числа остаются на линии карточек */
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--bg);
+  border-radius: var(--radius-l);
+  box-shadow: 0 -24px 0 var(--bg);   /* закрывает просвет над скруглёнными верхними углами, когда лента прилипла к краю окна */
+}
 .dates__track {
   display: flex;
   align-items: center;
@@ -371,17 +349,19 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .dates__fade {
   position: absolute;
   top: 50%;
-  right: var(--space-48);
+  right: calc(var(--space-48) + 16px);
   width: 264px;
   height: 88px;
   transform: translateY(-50%);
   background: linear-gradient(to left, var(--bg), rgba(235, 235, 232, 0));
   pointer-events: none;
 }
+/* день, который лежит под кнопкой «вперёд», не реагирует на ховер: его подложка выглядывала из-за кнопки */
+.dates__fade::after { content: ""; position: absolute; top: 0; right: -48px; bottom: 0; width: 118px; pointer-events: auto; }
 .dates__next {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 16px;
   width: 48px;
   height: 68px;
   transform: translateY(-50%);
@@ -413,6 +393,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   flex-direction: column;
   justify-content: space-between;
   gap: var(--space-8);
+  min-height: 170px;   /* как в макете: описание всегда 170, даже если название в одну строку */
   padding: var(--space-32) var(--space-16) var(--space-24);
 }
 .event__title { font-size: 36px; }
@@ -531,11 +512,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .reveal          { opacity: 0; transform: translateY(64px); transition: opacity .7s ease, transform .8s var(--ease-out); transition-delay: var(--d, 0s); }
 .reveal.is-in    { opacity: 1; transform: none; }
 .event           { transition: transform .3s var(--ease-out), box-shadow .3s ease; }
-.event:hover     { transform: translateY(-6px); box-shadow: 0 16px 32px rgba(34, 34, 34, .12); }
+/* ховер карточки: размер и положение не меняются — афиша внутри чуть увеличивается, а ценник / «бронь» становится жёлтым */
 .event.reveal    { transition: opacity .7s ease, transform .8s var(--ease-out), box-shadow .3s ease; transition-delay: var(--d, 0s), var(--d, 0s), 0s; }
-.event.reveal.is-in:hover { transform: translateY(-6px); transition-delay: 0s; }
 .event__poster img { transition: transform .6s var(--ease-out); }
-.event:hover .event__poster img { transform: scale(1.04); }
+.event:not(.event--soldout):hover .event__poster img { transform: scale(1.05); }
+.event:not(.event--soldout):hover .badge { background: var(--yellow); }
+
+/* «Мест нет»: как в макете — афиша чёрно-белая, всё описание на 30%, ховера и ссылок нет */
+.event--soldout .event__poster img { filter: grayscale(1); }
+.event--soldout .event__body { opacity: .3; }
+.event--soldout .badge:hover { background: var(--bg); }
+.event--soldout { cursor: default; }
 .day.is-start, .day.is-end { transition: none; }   /* жёлтая заливка сразу, без бледного промежуточного состояния */
 
 /* лента дат: дни «проезжают» каскадом, выбранная цифра пульсирует */

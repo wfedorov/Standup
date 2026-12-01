@@ -80,7 +80,7 @@
   const items = [head, dates, ...cards].filter(Boolean);
 
   document.querySelectorAll('.day').forEach((d, i) => d.style.setProperty('--i', i));
-  cards.forEach((el, i) => el.style.setProperty('--d', `${0.15 + i * 0.12}s`));
+  cards.forEach((el, i) => el.style.setProperty('--d', `${0.15 + (i % 5) * 0.12 + Math.floor(i / 5) * 0.2}s`));   // по колонкам, второй ряд чуть позже
   items.forEach((el) => el.classList.add('reveal'));
 
   const io = new IntersectionObserver((entries) => {
@@ -139,4 +139,123 @@
     if (e.target.closest && e.target.closest('button, [role="button"], input, select, textarea, label')) return;
     burst(e.clientX, e.clientY);
   });
+})();
+
+// Лучи света в hero. 64 луча в шести слоях; у каждого слоя своё качание, «дыхание» ширины и свечение (как в макете).
+// Рисуем на canvas в 1/6 размера и растягиваем CSS-ом: края мягкие без blur, кадр лёгкий — лучи идут плавно.
+(() => {
+  const box = document.querySelector('.hero__rays');
+  if (!box) return;
+  const cv = document.createElement('canvas');
+  box.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  const root = document.documentElement;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = 1 / 6, ALPHA = 0.12, DEG = Math.PI / 180;
+
+  // p — шаг между лучами (°), from — угол первого луча, w0/w1 — ширина луча (°), s — размах качания (°),
+  // dur — период дыхания (с, качание в 1,4 раза медленнее), glow — период свечения (с), gd — сдвиг фазы свечения (с)
+  const LAYERS = [
+    { p: 45,   from: 0.8,   w0: 4,    w1: 10.4, s: 3.5,  dur: 3.33, glow: 3,    gd: 0 },
+    { p: 45,   from: 23.3,  w0: 10.4, w1: 4,    s: -3.5, dur: 3.33, glow: 3,    gd: -1.5 },
+    { p: 45,   from: 11.5,  w0: 1.5,  w1: 5.1,  s: -4,   dur: 4.33, glow: 4,    gd: -0.67 },
+    { p: 45,   from: 34,    w0: 5.1,  w1: 1.5,  s: 4,    dur: 4.33, glow: 4,    gd: -2.67 },
+    { p: 22.5, from: 6.15,  w0: 1.5,  w1: 4.8,  s: 3,    dur: 3.67, glow: 3.33, gd: -1 },
+    { p: 22.5, from: 17.4,  w0: 4.8,  w1: 1.5,  s: -3,   dur: 3.67, glow: 3.33, gd: -2.33 },
+  ];
+
+  // cubic-bezier как в CSS
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const X = (t) => ((ax * t + bx) * t + cx) * t, Y = (t) => ((ay * t + by) * t + cy) * t;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let lo = 0, hi = 1, t = x;
+      for (let i = 0; i < 24; i++) { const v = X(t); if (Math.abs(v - x) < 1e-5) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+      return Y(t);
+    };
+  }
+  const easeIO = bezier(0.42, 0, 0.58, 1);         // ease-in-out
+  const easeIntro = bezier(0.3, 0.45, 0.4, 1);     // вспышка при загрузке
+
+  // значение «туда-обратно» (animation-direction: alternate) от a до b
+  function alt(t, dur, a, b) {
+    const ph = t / dur, c = Math.floor(ph);
+    let f = ph - c;
+    if (c % 2) f = 1 - f;
+    return a + (b - a) * easeIO(f);
+  }
+
+  let W = 0, H = 0, ox = 0, oy = 0, R = 0;
+  function resize() {
+    W = box.offsetWidth; H = box.offsetHeight;
+    if (!W || !H) return;
+    cv.width = Math.ceil(W * S); cv.height = Math.ceil(H * S);
+    ox = W * 0.5243 * S;
+    oy = (377 + (H - 904) / 2) * S;                // центр лучей держится по центру заголовка
+    R = Math.hypot(Math.max(ox, cv.width - ox), Math.max(oy, cv.height - oy)) * 1.15;
+    draw(last);
+  }
+
+  let t0 = 0, last = 0;
+  function draw(now) {
+    last = now;
+    if (!cv.width) return;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (!root.classList.contains('is-loaded') && !reduce) return;
+    if (!t0) t0 = now;
+    const t = reduce ? 0 : (now - t0) / 1000;
+    const grow = reduce ? 1 : easeIntro((t - 0.08) / 3);
+    const shoot = reduce ? 1800 : 1800 * easeIntro(t / 3.2);
+    if (shoot <= 0.5) return;
+    for (const L of LAYERS) {
+      const w = (reduce ? L.w0 : alt(t, L.dur, L.w0, L.w1)) * grow;
+      if (w <= 0.001) continue;
+      const sway = reduce ? 0 : alt(t, L.dur * 1.4, -L.s, L.s);
+      const op = reduce ? 0.8 : alt(t - L.gd, L.glow, 0.6, 1);
+      ctx.fillStyle = 'rgba(255,255,255,' + (ALPHA * op).toFixed(4) + ')';
+      ctx.beginPath();
+      const hw = w / 2 * DEG;
+      for (let a = L.from + sway; a < 360 + L.from + sway - 0.01; a += L.p) {
+        const r = a * DEG, a1 = r - hw, a2 = r + hw;
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + R * Math.sin(a1), oy - R * Math.cos(a1));
+        ctx.lineTo(ox + R * Math.sin(a2), oy - R * Math.cos(a2));
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+    // лучи «выстреливают» из центра: круг-маска растёт от 0 до 1800 (мягкий край 240)
+    const outer = shoot * S, inner = Math.max(0, shoot - 240) * S;
+    if (outer < R) {
+      const g = ctx.createRadialGradient(ox, oy, inner, ox, oy, outer);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+  }
+
+  let running = false, visible = true;
+  function frame(now) {
+    if (!running) return;
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  function setRunning(on) {
+    if (reduce) return;
+    if (on && !running) { running = true; requestAnimationFrame(frame); }
+    else if (!on) running = false;
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((e) => { visible = e[0].isIntersecting; setRunning(visible); }).observe(box);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(box); else window.addEventListener('resize', resize);
+  resize();
+  if (reduce) { root.classList.contains('is-loaded') ? draw(0) : new MutationObserver(() => draw(0)).observe(root, { attributes: true, attributeFilter: ['class'] }); }
+  else setRunning(true);
 })();
