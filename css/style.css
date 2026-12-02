@@ -635,8 +635,9 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   /* Высота первого экрана: по макету 780 (растёт с --tk), но не ниже высоты экрана минус отступы.
      Лишнее место делим как на ПК: заголовок и лучи по центру (--sh), подпись и билеты прижаты к низу (--sb). */
   html {
-    --tk: 1;
-    --base: calc(780px + 130px * max(0, var(--tk) - 1));
+    --tk: 1;   /* ширина экрана / 360 (js/main.js) */
+    --tt: 1;   /* то же, но не меньше 1: по нему растут заголовок и картинки первого экрана */
+    --base: calc(780px + 516px * (var(--tt) - 1));   /* 516 = 386 (высота заголовка) + 130 (билеты) */
     --hh: max(var(--base), calc(100svh - 16px));
     --sh: calc((var(--hh) - var(--base)) / 2);
     --sb: calc(var(--hh) - var(--base));
@@ -665,7 +666,7 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   .hero__container { height: var(--hh); }
   .hero__noise { height: 100%; background-position: left top; }
 
-  .hero__title { top: calc(136px + var(--sh)); left: 0; width: 100%; transform: none; font-size: 66px; }
+  .hero__title { top: calc(136px + var(--sh)); left: 0; width: 100%; transform: none; font-size: calc(66px * var(--tt)); }
   .hero__line { display: block; text-align: center; white-space: normal; }
   .hero__line:nth-child(1), .hero__line:nth-child(3) { left: 0; }
   .m-br { display: block; }
@@ -675,18 +676,18 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   .alt--m { font-size: .985em; }
 
   /* Аватар один, 58×58: комики меняются по таймеру (js/main.js) */
-  .hero__avatars { width: 58px; height: 58px; margin: -8px 1px 0; top: 6px; flex: none; }
-  .avatar { position: absolute; inset: 0; width: 58px; height: 58px; margin: 0; opacity: 0; transform: scale(.6); animation: none;
+  .hero__avatars { width: calc(58px * var(--tt)); height: calc(58px * var(--tt)); margin: calc(-8px * var(--tt)) calc(1px * var(--tt)) 0; top: calc(6px * var(--tt)); flex: none; }
+  .avatar { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; transform: scale(.6); animation: none;
             transition: opacity .35s ease, transform .45s var(--ease-out); }
   .avatar.is-on { opacity: 1; transform: none; }
 
-  .hero__commune { display: block; width: 169px; height: 73px; margin: 4px auto 8px; top: 0; }
+  .hero__commune { display: block; width: calc(169px * var(--tt)); height: calc(73px * var(--tt)); margin: calc(4px * var(--tt)) auto calc(8px * var(--tt)); top: 0; border-radius: calc(16px * var(--tt)); }
 
-  .hero__label { top: calc(579px + var(--sb)); font-size: 20px; }
+  .hero__label { top: calc(193px + 386px * var(--tt) + var(--sb)); font-size: calc(20px * var(--tt)); }
 
   /* Билеты — те же, что на ПК, в половину размера; текст в билете 24 / 10 как в макете */
   /* --tk = ширина экрана / 360 (выставляет js/main.js): билеты растут вместе со страницей */
-  .ticket { top: calc(628px + (var(--top) - 628px) * var(--tk) + var(--sb)); left: calc(50% + var(--x) * var(--tk)); width: calc(var(--w) * var(--tk)); height: calc(var(--h) * var(--tk)); }
+  .ticket { top: calc(242px + 386px * var(--tt) + (var(--top) - 628px) * var(--tk) + var(--sb)); left: calc(50% + var(--x) * var(--tk)); width: calc(var(--w) * var(--tk)); height: calc(var(--h) * var(--tk)); }
   .ticket:hover { transform: translateX(-50%); }
   .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
   .ticket:hover .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
@@ -707,9 +708,12 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   .afisha__title .alt { font-size: 47px; }
   .afisha__note { font-size: 20px; line-height: 1.1; }
 
-  /* Лента дат: липкая, дни 70×85 без зазоров, как на ПК выбираются день или диапазон */
-  .dates { height: 101px; padding: var(--space-8) var(--space-16); margin: 0 -16px; }
-  .dates__track { height: 85px; justify-content: flex-start; }
+  /* Лента дат: липкая, дни 50×69 без зазоров (радиус 8, отступы 10 / 8), как на ПК выбираются день или диапазон */
+  .dates { height: 85px; padding: var(--space-8) var(--space-16); margin: 0 -16px; }
+  .dates__track { height: 69px; justify-content: flex-start; }
+  .day { width: 50px; padding: 10px var(--space-8); border-radius: var(--radius-s); }
+  .day.is-range.is-start::before { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+  .day.is-range.is-end::before { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
   .dates__week { gap: 0; }
   .dates__sep { margin: 0; }
   .day__num { font-size: 32px; }

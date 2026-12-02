@@ -132,7 +132,25 @@
     }
   }
 
+  // Касание (телефон): смех только по настоящему тапу. Палец, который начал прокрутку, смеха не вызывает:
+  // тап считаем по pointerup, если палец почти не сдвинулся, касание короткое и страница только что не ехала (инерция).
+  var tap = null, lastScroll = 0;
+  addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
+  function inert(el) { return el.closest && el.closest('button, [role="button"], input, select, textarea, label'); }
+  document.addEventListener('pointerup', function (e) {
+    var t = tap; tap = null;
+    if (!t || e.pointerId !== t.id) return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10 || Date.now() - t.at > 600) return;
+    if (document.documentElement.classList.contains('preloading') || inert(e.target)) return;
+    burst(e.clientX, e.clientY);
+  });
+  document.addEventListener('pointercancel', function () { tap = null; });   // браузер забрал жест под прокрутку
+
   document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+      tap = Date.now() - lastScroll < 150 ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, at: Date.now() };
+      return;
+    }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (document.documentElement.classList.contains('preloading')) return;   // на прелоадере смеха нет
     // смех только там, где клик не остаётся на странице: пустые места и ссылки (сайт многостраничный, ссылки ведут на другие страницы).
@@ -198,8 +216,9 @@
     const phone = W < 500;                          // мобильная плашка 344 px: лучи из центра заголовка
     ox = W * (phone ? 0.5 : 0.5243) * S;
     // на телефоне плашка выше макета (780 + рост билетов) на лишнюю высоту экрана: центр лучей сдвигается на её половину
-    const base = 780 + 130 * Math.max(0, (W + 16) / 360 - 1);
-    oy = (phone ? 780 * 0.51 + Math.max(0, H - base) / 2 : 377 + (H - 904) / 2) * S;   // центр лучей держится по центру заголовка
+    const tt = Math.max(1, (W + 16) / 360);
+    const base = 780 + 516 * (tt - 1);
+    oy = (phone ? 136 + 262 * tt + Math.max(0, H - base) / 2 : 377 + (H - 904) / 2) * S;   // центр лучей держится по центру заголовка
     R = Math.hypot(Math.max(ox, cv.width - ox), Math.max(oy, cv.height - oy)) * 1.15;
     draw(last);
   }
@@ -288,8 +307,9 @@
   const root = document.documentElement;
   const mq = matchMedia('(max-width: 767px)');
   const set = () => {
-    if (!mq.matches) { root.style.removeProperty('--tk'); return; }
+    if (!mq.matches) { root.style.removeProperty('--tk'); root.style.removeProperty('--tt'); return; }
     root.style.setProperty('--tk', Math.max(.8, root.clientWidth / 360).toFixed(4));
+    root.style.setProperty('--tt', Math.max(1, root.clientWidth / 360).toFixed(4));
   };
   set();
   addEventListener('resize', set);
