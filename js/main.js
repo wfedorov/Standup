@@ -15,8 +15,9 @@
 
   const track = root.querySelector('[data-dates-track]');
   const days = [...root.querySelectorAll('.day')];
-  let start = 0;   // 30 ноября выбрано по умолчанию, как в макете
-  let end = 3;     // диапазон 30 ноября — 3 декабря
+  const phone = matchMedia('(max-width: 767px)').matches;
+  let start = 0;                 // 30 ноября выбрано по умолчанию, как в макете
+  let end = phone ? 0 : 3;       // на ПК диапазон 30 ноября — 3 декабря, на телефоне один день
 
   function render() {
     days.forEach((el, i) => {
@@ -194,8 +195,11 @@
     W = box.offsetWidth; H = box.offsetHeight;
     if (!W || !H) return;
     cv.width = Math.ceil(W * S); cv.height = Math.ceil(H * S);
-    ox = W * 0.5243 * S;
-    oy = (377 + (H - 904) / 2) * S;                // центр лучей держится по центру заголовка
+    const phone = W < 500;                          // мобильная плашка 344 px: лучи из центра заголовка
+    ox = W * (phone ? 0.5 : 0.5243) * S;
+    // на телефоне плашка выше макета (780 + рост билетов) на лишнюю высоту экрана: центр лучей сдвигается на её половину
+    const base = 780 + 130 * Math.max(0, (W + 16) / 360 - 1);
+    oy = (phone ? 780 * 0.51 + Math.max(0, H - base) / 2 : 377 + (H - 904) / 2) * S;   // центр лучей держится по центру заголовка
     R = Math.hypot(Math.max(ox, cv.width - ox), Math.max(oy, cv.height - oy)) * 1.15;
     draw(last);
   }
@@ -259,3 +263,196 @@
   if (reduce) { root.classList.contains('is-loaded') ? draw(0) : new MutationObserver(() => draw(0)).observe(root, { attributes: true, attributeFilter: ['class'] }); }
   else setRunning(true);
 })();
+
+// Мобильная версия: в строке «Воронежа» один аватар, комики меняются по таймеру
+(() => {
+  const list = [...document.querySelectorAll('.hero__avatars .avatar')];
+  if (list.length < 2) return;
+  const mq = matchMedia('(max-width: 767px)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EVERY = 2500;   // мс на одного комика: успеваешь рассмотреть лицо, и смена не раздражает
+  let i = 0, timer = null;
+  const show = (n) => list.forEach((el, k) => el.classList.toggle('is-on', k === n));
+  function sync() {
+    clearInterval(timer);
+    if (!mq.matches) { list.forEach((el) => el.classList.remove('is-on')); return; }
+    show(i);
+    if (!reduce) timer = setInterval(() => { i = (i + 1) % list.length; show(i); }, EVERY);
+  }
+  (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync));
+  sync();
+})();
+
+/* Мобильная версия: --tk = ширина экрана / 360, по ней растут билеты на первом экране */
+(() => {
+  const root = document.documentElement;
+  const mq = matchMedia('(max-width: 767px)');
+  const set = () => {
+    if (!mq.matches) { root.style.removeProperty('--tk'); return; }
+    root.style.setProperty('--tk', Math.max(.8, root.clientWidth / 360).toFixed(4));
+  };
+  set();
+  addEventListener('resize', set);
+  mq.addEventListener?.('change', set);
+})();
+
+/* Мобильная версия: «жидкое стекло» бургера на WebGL.
+   Подложку (жёлтая плашка + лучи + зерно) собираем в маленький 2D-canvas и кладём в текстуру;
+   шейдер по краю кнопки преломляет её с лёгкой дисперсией, добавляет блик, рамку и тень.
+   Без WebGL остаётся обычная полупрозрачная кнопка из CSS. */
+(() => {
+  const btn = document.querySelector('.burger');
+  const hero = document.querySelector('.hero__container');
+  const rays = document.querySelector('.hero__rays canvas');
+  if (!btn || !hero) return;
+  const mq = matchMedia('(max-width: 767px)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PAD = 16;                                   // запас подложки вокруг кнопки, px (на него смотрит преломление)
+
+  const VS = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
+  const FS = `precision highp float;
+varying vec2 v;
+uniform sampler2D tex;
+uniform vec2 size;      // кнопка, px
+uniform vec2 texSize;   // подложка, px
+uniform float dpr, pad, press, time;
+float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }
+vec3 bg(vec2 p){ return texture2D(tex, (p + pad) / texSize).rgb; }
+void main(){
+  vec2 p = vec2(v.x * size.x, (1. - v.y) * size.y);   // px внутри кнопки, y вниз
+  vec2 c = size * .5, h = c;
+  float R = 8.;
+  vec2 q = p - c;
+  float sd = sdBox(q, h - 1., R - 1.);                 // граница на 1 px внутрь: сюда ложится рамка
+  float e = .6;
+  vec2 n = normalize(vec2(
+    sdBox(q + vec2(e, 0.), h - 1., R - 1.) - sdBox(q - vec2(e, 0.), h - 1., R - 1.),
+    sdBox(q + vec2(0., e), h - 1., R - 1.) - sdBox(q - vec2(0., e), h - 1., R - 1.)) + 1e-5);
+  float depth = max(-sd, 0.);
+  float T = 9.;
+  float t = clamp(1. - depth / T, 0., 1.);
+  float bend = (5. + 2. * press) * t * t;
+  // мягкая «жидкая» рябь внутри: фон чуть плывёт, зерно течёт
+  vec2 w = vec2(sin(p.y * .21 + time * .7 + sin(p.x * .15 + time * .4) * 1.6),
+                cos(p.x * .19 - time * .6 + sin(p.y * .13 - time * .3) * 1.6)) * (4.2 + .8 * press);
+  vec3 col;
+  col.r = bg(p + w + n * bend * 1.1).r;
+  col.g = bg(p + w + n * bend).g;
+  col.b = bg(p + w + n * bend * .9).b;
+  // без белой дымки: стекло чуть темнее и насыщеннее фона
+  col *= .965 - .02 * t;
+  // рамка 1 px бледно-жёлтая, под ней узкое тёплое свечение
+  vec2 L = normalize(vec2(-.55, -.85));
+  float side = .85 + .15 * max(dot(n, L), 0.);
+  float ring = smoothstep(1.3, .5, depth) * .95 * side;
+  float glow = smoothstep(3.2, .6, depth) * .28 * side;
+  col = mix(col, vec3(1., .86, .24), glow);
+  col = mix(col, vec3(1., 1., .52), ring);
+  float a = clamp(.5 - sd, 0., 1.);                    // сглаженный контур
+  col = clamp(col, 0., 1.);
+  gl_FragColor = vec4(col * a, a);
+}`;
+
+  let gl = null, prog = null, texture = null, cv = null, off = null, octx = null, noise = null;
+  let loc = {}, raf = 0, visible = true, press = 0, pressTarget = 0, ok = false;
+
+  function compile(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function init() {
+    if (ok) return true;
+    try {
+      cv = document.createElement('canvas');
+      cv.className = 'burger__glass';
+      cv.setAttribute('aria-hidden', 'true');
+      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+      if (!gl) return false;
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(prog, 'a');
+      gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      ['tex', 'size', 'texSize', 'dpr', 'pad', 'press', 'time'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
+      texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(loc.tex, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      off = document.createElement('canvas'); octx = off.getContext('2d');
+      noise = new Image(); noise.src = 'assets/img/noise.png';
+      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); });
+      btn.insertBefore(cv, btn.firstChild);
+      ok = true;
+    } catch (err) { ok = false; cv = null; return false; }
+    return true;
+  }
+
+  const yellow = () => (getComputedStyle(document.documentElement).getPropertyValue('--yellow').trim() || '#fcbc17');
+  let yel = null;
+
+  function frame(now) {
+    raf = 0;
+    if (!ok || !mq.matches) return;
+    const r = btn.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (!w || !h) { schedule(); return; }
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.round(w * d), ch = Math.round(h * d);                     // канвас = вся кнопка с рамкой
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; gl.viewport(0, 0, cw, ch); }
+
+    // подложка: жёлтый фон → лучи → зерно, как в hero
+    const tw = w + 2 * PAD, th = h + 2 * PAD;
+    const ow = Math.round(tw * d), oh = Math.round(th * d);
+    if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; }
+    yel = yel || yellow();
+    octx.globalCompositeOperation = 'source-over';
+    octx.fillStyle = yel; octx.fillRect(0, 0, ow, oh);
+    const sx = r.left - PAD - hr.left, sy = r.top - PAD - hr.top;          // левый верхний угол подложки в координатах hero
+    if (rays && rays.width) {
+      const k = rays.width / hr.width;
+      octx.drawImage(rays, sx * k, sy * k, tw * k, th * k, 0, 0, ow, oh);
+    }
+    if (noise && noise.complete && noise.naturalWidth) {
+      octx.globalCompositeOperation = 'overlay';
+      octx.drawImage(noise, -sx * d, -sy * d, 1888 * d, 1024 * d);
+      octx.globalCompositeOperation = 'source-over';
+    }
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off); }
+    catch (err) { noise = null; off = document.createElement('canvas'); octx = off.getContext('2d'); schedule(); return; }          // зерно с чужого origin «пачкает» canvas: рисуем без него
+
+    press += (pressTarget - press) * .25;
+    gl.uniform2f(loc.size, w, h);
+    gl.uniform2f(loc.texSize, tw, th);
+    gl.uniform1f(loc.dpr, d); gl.uniform1f(loc.pad, PAD); gl.uniform1f(loc.press, press); gl.uniform1f(loc.time, now / 1000);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!reduce || Math.abs(pressTarget - press) > .01) schedule();
+  }
+  function schedule() { if (!raf && visible && ok && mq.matches) raf = requestAnimationFrame(frame); }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  function sync() {
+    if (mq.matches) {
+      if (init()) { btn.classList.add('has-gl'); schedule(); }
+    } else { stop(); btn.classList.remove('has-gl'); }
+  }
+  btn.addEventListener('pointerdown', () => { pressTarget = 1; schedule(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => btn.addEventListener(n, () => { pressTarget = 0; schedule(); }));
+  if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; visible ? schedule() : stop(); }).observe(btn);
+  addEventListener('resize', schedule);
+  (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync));
+  sync();
+})();
+

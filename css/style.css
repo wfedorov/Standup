@@ -169,41 +169,49 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 .hero__title {
   position: absolute;
-  top: calc(201px + var(--sh));
+  top: calc(151px + var(--sh));
   left: calc(50% + 0.5px);
   transform: translateX(-50%);
   width: 1579px;
-  font-family: var(--font-display);
+  font-family: var(--font-head);
   font-weight: 700;
-  font-size: 115px;
-  line-height: 1.1;
+  font-size: 165px;
+  line-height: .9;
   text-align: center;
 }
-.hero__line { display: flex; justify-content: center; align-items: flex-start; white-space: nowrap; }
+.hero__line { display: flex; justify-content: center; align-items: baseline; white-space: nowrap; }
+/* Особые буквы: Bebas Neue — спокойный основной шрифт, а «в», «а», «М» набраны Nauryz (в макете 158–161 при 165) */
+.alt { font-family: var(--font-display); font-weight: 700; font-size: .96em; }
+.alt--m { font-size: .976em; }
+/* В макете первая и третья строки сдвинуты от центра (текст с пробелами), повторяем */
+.hero__line:nth-child(1) { position: relative; left: -9.5px; }
+.hero__line:nth-child(3) { position: relative; left: 15px; }
+.hero__line:nth-child(2) .alt { position: relative; top: -4px; }
 /* Фото и аватарки ставим по базовой линии текста, а не по рамке строки: у шрифта разные метрики на Windows и Mac (hhea ≠ win),
    поэтому положение букв внутри строки отличается, а базовая линия и высота заглавных (1466/2048 em) — нет.
    Центр букв = базовая линия − 41 px (при кегле 115): от −2 до 85 px над базовой линией (с учётом округлых О, Е). */
 .hero__line--photo { align-items: baseline; }
 
-.hero__avatars { display: flex; align-items: center; margin: -10px var(--space-16) 0; position: relative; top: 8.7px; }   /* низ блока на базовой линии, +8,7 = центр 100 px на центре букв; margin −10 — чтобы аватарки не раздвигали строку */
+.hero__avatars { display: flex; align-items: center; margin: -17px 12px 0 11px; position: relative; top: 5.5px; }   /* низ блока на базовой линии, +8,7 = центр 100 px на центре букв; margin −10 — чтобы аватарки не раздвигали строку */
 .avatar {
   position: relative;
-  width: 100px;
-  height: 100px;
+  width: 106px;
+  height: 132px;
   margin-right: -22px;
   border-radius: var(--radius-full);   /* обводка 3px #fcb716 и круг уже внутри PNG */
   overflow: hidden;
 }
 .avatar:last-child { margin-right: 0; }
+.avatar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--yellow); pointer-events: none; }   /* обводка 3px внутри, как в макете */
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
 
 .hero__commune {
-  width: 245px;
-  height: 79px;
+  width: 231px;
+  height: 99px;
   display: flex;
   position: relative;
-  top: -1.8px;                    /* низ фото на базовой линии, −1,8 = центр 79 px на центре букв */
-  margin: 0 42px;
+  top: -8.8px;                    /* низ фото на базовой линии: −8,8 = центр 99 px на центре букв, как в макете */
+  margin: 0 31px;
   border-radius: var(--radius-m);
   overflow: hidden;
   background: rgba(34, 34, 34, .15);   /* пока нет фото */
@@ -277,7 +285,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   padding: var(--space-80) var(--space-48);
 }
 .afisha__head { display: flex; flex-direction: column; align-items: center; gap: var(--space-24); }
-.afisha__title { font-family: var(--font-display); font-weight: 700; font-size: 72px; line-height: 1.1; text-align: center; }
+.afisha__title { font-family: var(--font-head); font-weight: 700; font-size: 83px; line-height: .9; text-align: center; }
+.afisha__title .alt { font-size: 72px; }
 .afisha__note { font-size: 28px; text-align: center; }
 .afisha__top { display: contents; }   /* обёртка не создаёт блок: лента дат липнет в пределах всей афиши, а не только шапки */
 
@@ -301,6 +310,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   justify-content: space-between;
   height: 88px;
   overflow-x: auto;
+  overflow-y: hidden;   /* иначе при появлении дат (они «вылетают» снизу) лента сама становится прокручиваемой по вертикали и перехватывает колесо мыши */
+  overscroll-behavior: auto;
   scroll-behavior: smooth;
   scrollbar-width: none;
   isolation: isolate;
@@ -520,7 +531,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* «Мест нет»: как в макете — афиша чёрно-белая, всё описание на 30%, ховера и ссылок нет */
 .event--soldout .event__poster img { filter: grayscale(1); }
-.event--soldout .event__body { opacity: .3; }
+/* Приглушаем только название, дату и время; плашка «мест нет» остаётся непрозрачной */
+.event--soldout .event__title,
+.event--soldout .meta,
+.event--soldout .event__row > .dot { opacity: .3; }
 .event--soldout .badge:hover { background: var(--bg); }
 .event--soldout { cursor: default; }
 .day.is-start, .day.is-end { transition: none; }   /* жёлтая заливка сразу, без бледного промежуточного состояния */
@@ -610,3 +624,111 @@ html.preloading *, html.preloading *::before, html.preloading *::after { animati
 /* настоящий логотип в шапке ждёт, пока на него сядет логотип из прелоадера */
 html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .is-leaving .preloader, .is-leaving .preloader__box { animation: none !important; opacity: 0; } }
+
+/* ═════════════════════════ Мобильная версия (до 767px) ═════════════════════════
+   Макет «Стендап / Frame 51», ширина 360. Отступы кратны 8, на ПК ничего не меняется.
+   Стоит в самом конце файла: перебивает и прелоадер, и курсоры. */
+.burger { display: none; }
+.m-br { display: none; }
+
+@media (max-width: 767px) {
+  /* Высота первого экрана: по макету 780 (растёт с --tk), но не ниже высоты экрана минус отступы.
+     Лишнее место делим как на ПК: заголовок и лучи по центру (--sh), подпись и билеты прижаты к низу (--sb). */
+  html {
+    --tk: 1;
+    --base: calc(780px + 130px * max(0, var(--tk) - 1));
+    --hh: max(var(--base), calc(100svh - 16px));
+    --sh: calc((var(--hh) - var(--base)) / 2);
+    --sb: calc(var(--hh) - var(--base));
+    scrollbar-gutter: auto;
+  }
+  body { min-width: 0; zoom: 1 !important; }
+
+  /* Шапка: логотип 147×54 и бургер 72×56 */
+  .header { display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 24px 0; }
+  .header__logo { width: 147px; height: 54px; top: 0; }
+  .header__logo img { width: 147px; height: 54px; }
+  .nav, .btn-buy { display: none; }
+  .burger {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    width: 72px; height: 56px; margin-top: 4px;
+    background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .5); border-radius: var(--radius-s);
+  }
+  .burger i { display: block; width: 24px; height: 2px; border-radius: 1px; background: #fff; position: relative; z-index: 1; }
+  /* Стекло рисует WebGL (js/main.js): подложка и рамка уходят в шейдер */
+  .burger { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .burger__glass { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); border-radius: inherit; pointer-events: none; }
+  .burger.has-gl { background: transparent; border-color: transparent; }
+
+  /* Первый экран: отступ 8, плашка 344×780, радиус 32 */
+  .hero { padding: var(--space-8) var(--space-8) 48px; }
+  .hero__container { height: var(--hh); }
+  .hero__noise { height: 100%; background-position: left top; }
+
+  .hero__title { top: calc(136px + var(--sh)); left: 0; width: 100%; transform: none; font-size: 66px; }
+  .hero__line { display: block; text-align: center; white-space: normal; }
+  .hero__line:nth-child(1), .hero__line:nth-child(3) { left: 0; }
+  .m-br { display: block; }
+  .alt { font-size: .955em; }
+  .hero__line:nth-child(2) { display: flex; justify-content: center; align-items: baseline; white-space: nowrap; }
+  .hero__line:nth-child(2) .alt { font-size: .924em; top: 0; }
+  .alt--m { font-size: .985em; }
+
+  /* Аватар один, 58×58: комики меняются по таймеру (js/main.js) */
+  .hero__avatars { width: 58px; height: 58px; margin: -8px 1px 0; top: 6px; flex: none; }
+  .avatar { position: absolute; inset: 0; width: 58px; height: 58px; margin: 0; opacity: 0; transform: scale(.6); animation: none;
+            transition: opacity .35s ease, transform .45s var(--ease-out); }
+  .avatar.is-on { opacity: 1; transform: none; }
+
+  .hero__commune { display: block; width: 169px; height: 73px; margin: 4px auto 8px; top: 0; }
+
+  .hero__label { top: calc(579px + var(--sb)); font-size: 20px; }
+
+  /* Билеты — те же, что на ПК, в половину размера; текст в билете 24 / 10 как в макете */
+  /* --tk = ширина экрана / 360 (выставляет js/main.js): билеты растут вместе со страницей */
+  .ticket { top: calc(628px + (var(--top) - 628px) * var(--tk) + var(--sb)); left: calc(50% + var(--x) * var(--tk)); width: calc(var(--w) * var(--tk)); height: calc(var(--h) * var(--tk)); }
+  .ticket:hover { transform: translateX(-50%); }
+  .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
+  .ticket:hover .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
+  .ticket .meta { font-size: 20px; }
+  .ticket--1 { --x: -89.47px; --top: 628px;   --w: 209.063px; --h: 123.594px; --rot: -1deg; }
+  .ticket--2 { --x: 94.78px;  --top: 623px;   --w: 212.997px; --h: 130.669px; --rot: 3deg; }
+  .ticket--3 { --x: -78.47px; --top: 701px;   --w: 209.063px; --h: 123.594px; --rot: -1deg; }
+  .ticket--4 { --x: 93.8px;   --top: 696px;   --w: 214.867px; --h: 134.147px; --rot: 4deg; }
+  /* порядок слоёв как в макете: нижние ряды поверх верхних */
+  .ticket--1 { z-index: 1; } .ticket--2 { z-index: 2; } .ticket--3 { z-index: 3; } .ticket--4 { z-index: 4; }
+  /* выезжают сначала нижние билеты, потом верхние */
+  .ticket--3 { animation-delay: 1.15s; } .ticket--4 { animation-delay: 1.27s; } .ticket--1 { animation-delay: 1.39s; } .ticket--2 { animation-delay: 1.51s; }
+
+  /* Афиша */
+  .afisha { padding: 64px var(--space-16); gap: var(--space-24); }
+  .afisha__head { gap: var(--space-16); }
+  .afisha__title { font-size: 53px; }
+  .afisha__title .alt { font-size: 47px; }
+  .afisha__note { font-size: 20px; line-height: 1.1; }
+
+  /* Лента дат: липкая, дни 70×85 без зазоров, как на ПК выбираются день или диапазон */
+  .dates { height: 101px; padding: var(--space-8) var(--space-16); margin: 0 -16px; }
+  .dates__track { height: 85px; justify-content: flex-start; }
+  .dates__week { gap: 0; }
+  .dates__sep { margin: 0; }
+  .day__num { font-size: 32px; }
+  .day__wd { font-size: 17px; }
+  .day.is-range::before { inset: 0; }
+  .dates__week > .day.is-range:last-child:not(.is-end)::before { right: -1px; }
+  .dates__week > .day.is-range:first-child:not(.is-start)::before { left: -1px; }
+  .dates__fade { right: var(--space-16); width: 42px; height: 85px; }
+  .dates__next { display: none; }
+  .dates__fade::after { display: none; }   /* защитная зона под стрелкой нужна только на ПК и расширяла страницу вправо */
+
+  /* Карточки: одна колонка, 5 штук, афиша в пропорции ПК (352:448) */
+  .events { grid-template-columns: 1fr; gap: var(--space-16); }
+  .event:nth-child(n+6) { display: none; }
+  .event__title { font-size: 32px; }
+  .event__body { min-height: 130px; gap: var(--space-16); }
+  .btn-all { height: 64px; }
+
+  /* Прелоадер под размер плашки */
+  .preloader__box { left: var(--space-8); right: var(--space-8); top: var(--space-8); height: var(--hh); }
+  .preloader__logo { top: calc(var(--hh) / 2 - 11px); width: 300px; margin: -60px 0 0 -150px; transform-origin: 4.4px 5.9px; }
+}
