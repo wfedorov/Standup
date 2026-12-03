@@ -684,7 +684,7 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
 
   .hero__commune { display: block; width: calc(169px * var(--tt)); height: calc(73px * var(--tt)); margin: calc(4px * var(--tt)) auto calc(8px * var(--tt)); top: 0; border-radius: calc(16px * var(--tt)); }
 
-  .hero__label { top: calc(193px + 386px * var(--tt) + var(--sb)); font-size: calc(20px * var(--tt)); }
+  .hero__label { top: calc(193px + 386px * var(--tt) + var(--sb)); font-size: 5.5556vw; }   /* подпись растёт строго с шириной экрана: 20px на 360 = 5,5556% ширины */
 
   /* Билеты — те же, что на ПК, в половину размера; текст в билете 24 / 10 как в макете */
   /* --tk = ширина экрана / 360 (выставляет js/main.js): билеты растут вместе со страницей */
