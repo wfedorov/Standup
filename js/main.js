@@ -1,3 +1,23 @@
+/* Мобильная версия: масштаб первого экрана.
+   tt растёт с шириной (≥1), но не больше, чем позволяет высота экрана: плашка 264 + 516·tt всегда укладывается в экран (100svh − 16),
+   поэтому на невысоких телефонах она заканчивается ровно у нижнего края, а заголовок, картинки и билеты уменьшаются.
+   tk — масштаб билетов (по ширине, и так же уменьшается при нехватке высоты). */
+let __svhProbe;
+function phoneScale() {
+  const root = document.documentElement;
+  const w = root.clientWidth;
+  if (!__svhProbe) {
+    __svhProbe = document.createElement('div');
+    __svhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    root.appendChild(__svhProbe);
+  }
+  const vh = __svhProbe.offsetHeight || innerHeight;
+  const ttw = Math.max(1, w / 360), tkw = Math.max(.8, w / 360);
+  const tth = (vh - 16 - 264) / 516;
+  const tt = Math.max(.5, Math.min(ttw, tth));
+  return { tt, tk: tkw * tt / ttw };
+}
+
 // При обновлении всегда начинаем с первого экрана (браузер иначе восстанавливает прокрутку)
 (() => {
   try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
@@ -216,7 +236,7 @@
     const phone = W < 500;                          // мобильная плашка 344 px: лучи из центра заголовка
     ox = W * (phone ? 0.5 : 0.5243) * S;
     // на телефоне плашка выше макета (780 + рост билетов) на лишнюю высоту экрана: центр лучей сдвигается на её половину
-    const tt = Math.max(1, (W + 16) / 360);
+    const tt = phone ? phoneScale().tt : 1;
     const base = 780 + 516 * (tt - 1);
     oy = (phone ? 136 + 262 * tt + Math.max(0, H - base) / 2 : 377 + (H - 904) / 2) * S;   // центр лучей держится по центру заголовка
     R = Math.hypot(Math.max(ox, cv.width - ox), Math.max(oy, cv.height - oy)) * 1.15;
@@ -308,8 +328,9 @@
   const mq = matchMedia('(max-width: 767px)');
   const set = () => {
     if (!mq.matches) { root.style.removeProperty('--tk'); root.style.removeProperty('--tt'); return; }
-    root.style.setProperty('--tk', Math.max(.8, root.clientWidth / 360).toFixed(4));
-    root.style.setProperty('--tt', Math.max(1, root.clientWidth / 360).toFixed(4));
+    const k = phoneScale();
+    root.style.setProperty('--tk', k.tk.toFixed(4));
+    root.style.setProperty('--tt', k.tt.toFixed(4));
   };
   set();
   addEventListener('resize', set);
@@ -324,7 +345,8 @@
   const btn = document.querySelector('.burger');
   const hero = document.querySelector('.hero__container');
   const rays = document.querySelector('.hero__rays canvas');
-  if (!btn || !hero) return;
+  const GLASS = false;                               // по новому макету бургер без заливки (рамка 1px): стекло отключено, включить — true
+  if (!GLASS || !btn || !hero) return;
   const mq = matchMedia('(max-width: 767px)');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PAD = 16;                                   // запас подложки вокруг кнопки, px (на него смотрит преломление)

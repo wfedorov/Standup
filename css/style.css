@@ -652,8 +652,8 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   .nav, .btn-buy { display: none; }
   .burger {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    width: 72px; height: 56px; margin-top: 4px;
-    background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .5); border-radius: var(--radius-s);
+    width: 64px; height: 44px; margin-top: 4px;   /* по макету: 64×44, без заливки, белая рамка 1px */
+    background: transparent; border: 1px solid #fff; border-radius: var(--radius-s);
   }
   .burger i { display: block; width: 24px; height: 2px; border-radius: 1px; background: #fff; position: relative; z-index: 1; }
   /* Стекло рисует WebGL (js/main.js): подложка и рамка уходят в шейдер */
@@ -725,11 +725,12 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   .dates__next { display: none; }
   .dates__fade::after { display: none; }   /* защитная зона под стрелкой нужна только на ПК и расширяла страницу вправо */
 
-  /* Карточки: одна колонка, 5 штук, афиша в пропорции ПК (352:448) */
+  /* Карточки: одна колонка, 5 штук. По макету «Карточка события 3»: афиша 328×410 (4:5), описание 106 = отступы 24/16/16/16, название 24px в одну строку, gap 8 */
   .events { grid-template-columns: 1fr; gap: var(--space-16); }
   .event:nth-child(n+6) { display: none; }
-  .event__title { font-size: 32px; }
-  .event__body { min-height: 130px; gap: var(--space-16); }
+  .event__poster { aspect-ratio: 328 / 410; }
+  .event__body { min-height: 106px; justify-content: flex-start; gap: var(--space-8); padding: var(--space-24) var(--space-16) var(--space-16); }
+  .event__title { font-size: 24px; letter-spacing: -.01em; }
   .btn-all { height: 64px; }
 
   /* Прелоадер под размер плашки */
