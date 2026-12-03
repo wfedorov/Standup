@@ -635,7 +635,8 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
   /* Высота первого экрана: по макету 780 (растёт с --tk), но не ниже высоты экрана минус отступы.
      Лишнее место делим как на ПК: заголовок и лучи по центру (--sh), подпись и билеты прижаты к низу (--sb). */
   html {
-    --tk: 1;   /* ширина экрана / 360 (js/main.js) */
+    --tk: 1;   /* размер билетов: ширина экрана / 360, но так, чтобы билеты всегда доставали до боков плашки (js/main.js) */
+    --tkv: 1;  /* вертикальный шаг рядов билетов (сжимается на невысоких экранах) */
     --tt: 1;   /* то же, но не меньше 1: по нему растут заголовок и картинки первого экрана */
     --base: calc(780px + 516px * (var(--tt) - 1));   /* 516 = 386 (высота заголовка) + 130 (билеты) */
     --hh: max(var(--base), calc(100svh - 16px));
@@ -687,7 +688,7 @@ html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden;
 
   /* Билеты — те же, что на ПК, в половину размера; текст в билете 24 / 10 как в макете */
   /* --tk = ширина экрана / 360 (выставляет js/main.js): билеты растут вместе со страницей */
-  .ticket { top: calc(242px + 386px * var(--tt) + (var(--top) - 628px) * var(--tk) + var(--sb)); left: calc(50% + var(--x) * var(--tk)); width: calc(var(--w) * var(--tk)); height: calc(var(--h) * var(--tk)); }
+  .ticket { top: calc(242px + 386px * var(--tt) + (var(--top) - 628px) * var(--tkv) + var(--sb)); left: calc(50% + var(--x) * var(--tk)); width: calc(var(--w) * var(--tk)); height: calc(var(--h) * var(--tk)); }
   .ticket:hover { transform: translateX(-50%); }
   .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
   .ticket:hover .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }

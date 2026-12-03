@@ -12,10 +12,12 @@ function phoneScale() {
     root.appendChild(__svhProbe);
   }
   const vh = __svhProbe.offsetHeight || innerHeight;
-  const ttw = Math.max(1, w / 360), tkw = Math.max(.8, w / 360);
+  const ttw = Math.max(1, w / 360), tkw = Math.max(.75, w / 360);
   const tth = (vh - 16 - 264) / 516;
   const tt = Math.max(.5, Math.min(ttw, tth));
-  return { tt, tk: tkw * tt / ttw };
+  const tkv = tkw * tt / ttw;                       // вертикальный шаг рядов билетов: сжимается вместе с высотой экрана
+  const tk = Math.min(tkw, Math.max(tkv, (w - 8) / 366));   // размер билетов: не меньше, чем нужно, чтобы доставать до боков плашки (с запасом 4 px)
+  return { tt, tk, tkv };
 }
 
 // При обновлении всегда начинаем с первого экрана (браузер иначе восстанавливает прокрутку)
@@ -327,9 +329,10 @@ function phoneScale() {
   const root = document.documentElement;
   const mq = matchMedia('(max-width: 767px)');
   const set = () => {
-    if (!mq.matches) { root.style.removeProperty('--tk'); root.style.removeProperty('--tt'); return; }
+    if (!mq.matches) { root.style.removeProperty('--tk'); root.style.removeProperty('--tkv'); root.style.removeProperty('--tt'); return; }
     const k = phoneScale();
     root.style.setProperty('--tk', k.tk.toFixed(4));
+    root.style.setProperty('--tkv', k.tkv.toFixed(4));
     root.style.setProperty('--tt', k.tt.toFixed(4));
   };
   set();
