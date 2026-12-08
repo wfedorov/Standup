@@ -7,7 +7,18 @@
   /* На телефоне адресная строка прячется при прокрутке и шлёт resize. Ширина та же, значит пересчитывать нечего */
   const phoneMq = matchMedia('(max-width:768px)'); let widthWas = innerWidth;
   addEventListener('resize', e => { if (phoneMq.matches && innerWidth === widthWas) e.stopImmediatePropagation(); widthWas = innerWidth; }, true);
+  addEventListener('resize', () => fitFirst(true));
   const screenH = () => phoneMq.matches ? document.documentElement.clientHeight : innerHeight;
+  /* Телефон: между первым экраном и нижней панелью всегда 8px. Меряем по самой панели: у каждого браузера свой отступ снизу */
+  const navBar = $('.bar'); let firstH = 0;
+  const fitFirst = fresh => {
+    const root = document.documentElement;
+    if (!phoneMq.matches) { firstH = 0; root.style.removeProperty('--hh'); return; }
+    if (!fresh && scrollY > 8) return;
+    const h = Math.max(420, Math.floor(navBar.getBoundingClientRect().top) - 16);
+    if (fresh || !firstH || h < firstH) { firstH = h; root.style.setProperty('--hh', h + 'px'); }
+  };
+  fitFirst(true); new ResizeObserver(() => fitFirst()).observe(navBar); addEventListener('load', () => fitFirst());
 
 
   /* Куда отправлять заявки. Пока адрес пустой, форма только показывает ответ «Заявка у нас» */
@@ -440,13 +451,13 @@
     ];
     /* телефон: x от правого края, y от верха или, с минусом, от низа футера. Пиксели макета 344 */
     const NARROW = [
-      ['cry', 62, 52, 62, 10, 70, 34, 42, -14], ['mic', 128, 46, 48, 0, 122, 22, 36, 20], ['haha', 48, -132, 62, 0, 226, 28, 38, 12],
-      ['ticket', 42, -74, 52, -8, 24, 22, 38, 10], ['bomb', 88, -34, 52, 6, 174, 34, 42, 10], ['smile', 36, -32, 46, -8, 318, 22, 36, 16]
+      ['cry', 62, 52, 62, 10, 70, 22, 34, -14], ['mic', 128, 46, 48, 0, 118, 20, 32, 20], ['haha', 48, -132, 62, 0, 218, 17, 30, 12],
+      ['ticket', 42, -74, 52, -8, 24, 24, 34, 10], ['bomb', 88, -34, 52, 6, 162, 20, 32, 10], ['smile', 36, -32, 46, -8, 262, 18, 28, 16]
     ];
     /* невысокий телефон: футер плотнее, рисовок меньше, чтобы не задевали текст */
     const SHORT = [
-      ['cry', 62, 48, 62, 10, 52, 30, 42, -14], ['mic', 128, 42, 48, 0, 112, 20, 34, 20], ['haha', 36, -128, 54, 0, 222, 26, 38, 12],
-      ['bomb', 36, -27, 46, 6, 168, 30, 42, 10], ['smile', 82, -25, 42, -8, 318, 20, 34, 16]
+      ['cry', 62, 48, 62, 10, 70, 22, 34, -14], ['mic', 128, 42, 48, 0, 118, 20, 32, 20], ['haha', 36, -128, 54, 0, 218, 17, 30, 12],
+      ['bomb', 36, -27, 46, 6, 162, 20, 32, 10], ['smile', 82, -25, 42, -8, 24, 24, 32, 16]
     ];
     const img = $('.group__i'), SIZE = 1 / 1.2;         // размер рисовок
     let fell = false, fit = 1, gap = 16, peek = 0, W = 0, H = 0, FH = 0, pieces = [], raf = 0, prev = 0, sheet = null, mob = false;
@@ -473,9 +484,11 @@
     };
     const build = () => {
       /* фото под футером не выше свободного места в окне: футер и фото всегда видны вместе */
-      const nav = wide.matches ? 0 : 75, side = foot.offsetLeft, full = group.offsetWidth * 861 / 1920, over = foot.offsetTop + foot.offsetHeight - group.offsetTop;
-      const vis = Math.max(60, Math.min(full - over, screenH() - nav - foot.offsetHeight - side));
-      fit = vis / (full - over); group.style.height = over + vis + 'px'; group.style.aspectRatio = 'auto';
+      const nav = wide.matches ? 0 : navBar.offsetHeight, side = foot.offsetLeft, full = group.offsetWidth * 861 / 1920, over = foot.offsetTop + foot.offsetHeight - group.offsetTop;
+      let vis = Math.max(60, Math.min(full - over, screenH() - nav - foot.offsetHeight - side));
+      fit = vis / (full - over);
+      if (!wide.matches) vis = Math.min(vis, group.offsetWidth * 842 / 1920 * fit * .5 + 24);   // над головами на телефоне только полоска под рисовки
+      group.style.height = over + vis + 'px'; group.style.aspectRatio = 'auto';
       img.style.width = fit * 100 + '%'; group.classList.toggle('fit', fit < .995);
       const a = foot.getBoundingClientRect(), g = group.getBoundingClientRect(), o = wrap.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
       mob = !wide.matches; gap = a.left - o.left;
@@ -496,10 +509,10 @@
       const was = pieces;
       /* на планшете колонки футера ближе к центру: сжимаем вырезы влево, микрофону места нет */
       const tab = !mob && innerWidth <= 1270, kx = tab ? .86 : 1;
-      pieces = (mob ? (screenH() <= 800 ? SHORT : NARROW) : tab ? WIDE.filter(p => p[0] !== 'mic') : WIDE).map((p, i) => ({
+      pieces = (mob ? (matchMedia('(max-height:800px)').matches ? SHORT : NARROW) : tab ? WIDE.filter(p => p[0] !== 'mic') : WIDE).map((p, i) => ({
         k: p[0], wait: i * .08, at: .06 + i * (mob ? .13 : .052), s: was[i] && was[i].k === p[0] ? was[i].s : 0, spin: (i % 2 ? 1 : -1) * .5,
         hx: mob ? L + w - p[1] * u : L + p[1] * kx * u, hy: mob ? (p[2] < 0 ? FH + p[2] * u : p[2] * u)  : (tab && p[2] > 240 && p[2] < 265 && p[1] < 600 ? 206 : p[2]) * FH / 435, hs: p[3] * u * SIZE, hr: p[4] * DEG,
-        fx: W / 2 + ((mob ? p[5] / 360 * W : L + p[5] * u) - W / 2) * (mob ? 1 : fit), fy: FH + p[6] / (mob ? 134 : 455) * (H - FH), fs: p[7] * u * SIZE * Math.max(.55, fit), fr: (p[4] + p[8]) * DEG
+        fx: W / 2 + ((mob ? p[5] / 360 * W : L + p[5] * u) - W / 2) * (mob ? 1 : fit), fy: FH + (mob ? p[6] * u : p[6] / 455 * (H - FH)), fs: p[7] * u * SIZE * Math.max(.55, fit), fr: (p[4] + p[8]) * DEG
       }));
       draw();
     };

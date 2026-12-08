@@ -378,7 +378,7 @@ main{position:relative}
   .arrs,.dates__next,.head__nav,.head__buy{display:none}
 
   /* первый экран целиком помещается над нижней панелью: --f уменьшает заголовок на невысоких телефонах */
-  :root{--hh:clamp(520px,calc(100svh - 91px),calc(780*var(--m)));--f:min(var(--m),calc((var(--hh) - 150*var(--m) - 150px)/310))}
+  :root{--hh:max(420px,calc(100svh - 91px - env(safe-area-inset-bottom,0px)));--f:min(var(--m),calc((var(--hh) - 150*var(--m) - 150px)/310))}
   .first{margin:8px}
   .first__bg::before{background-size:auto 110%;inset:-20% -40%}
   .head{padding:12px 16px 0}.head__logo img{width:147px}
