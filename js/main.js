@@ -4,6 +4,11 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* На телефоне адресная строка прячется при прокрутке и шлёт resize. Ширина та же, значит пересчитывать нечего */
+  const phoneMq = matchMedia('(max-width:768px)'); let widthWas = innerWidth;
+  addEventListener('resize', e => { if (phoneMq.matches && innerWidth === widthWas) e.stopImmediatePropagation(); widthWas = innerWidth; }, true);
+  const screenH = () => phoneMq.matches ? document.documentElement.clientHeight : innerHeight;
+
 
   /* Куда отправлять заявки. Пока адрес пустой, форма только показывает ответ «Заявка у нас» */
   const FORM_URL = '';
@@ -205,8 +210,8 @@
       raf = 0; let far = false;
       const r = about.getBoundingClientRect(), u = wide.matches ? Math.min(1.4, Math.max(.66, innerWidth / 1920)) : .2;
       /* дошли до блока: он целиком на экране или его верх почти у верха окна */
-      const from = Math.max(innerHeight * .12, innerHeight - r.height), past = from - r.top, here = past >= 0;
-      const go = Math.min(1, Math.max(0, past / innerHeight));
+      const vh = screenH(), from = Math.max(vh * .12, vh - r.height), past = from - r.top, here = past >= 0;
+      const go = Math.min(1, Math.max(0, past / vh));
       photos.forEach((p, i) => {
         const a = at[i], k = .07 + (i % 3) * .015, tx = here ? mx * mouse[i] : 0, ty = here ? my * mouse[i] * .8 - go * speed[i] * u : 0;
         a[0] += (tx - a[0]) * k; a[1] += (ty - a[1]) * k; a[2] = a[0] * .09;
@@ -280,7 +285,7 @@
     };
     /* Телефон: фото доезжает до верха экрана и остаётся там, пока текст уходит вверх, потом вырастает в первое фото мерча */
     const phone = () => {
-      const A = small.getBoundingClientRect(), B = big.getBoundingClientRect(), keep = 16, meet = Math.max(150, innerHeight * .3);
+      const A = small.getBoundingClientRect(), B = big.getBoundingClientRect(), keep = 16, meet = Math.max(150, screenH() * .3);
       const goal = clamp((keep - A.top) / Math.max(1, B.top - A.top - (meet - keep)));
       p += (goal - p) * .3; if (Math.abs(goal - p) < .004) p = goal;
       const on = p > 0 && p < 1, landed = p === 1;
@@ -435,16 +440,16 @@
     ];
     /* телефон: x от правого края, y от верха или, с минусом, от низа футера. Пиксели макета 344 */
     const NARROW = [
-      ['cry', 62, 52, 62, 10, 52, 34, 42, -14], ['mic', 128, 46, 48, 0, 148, 22, 34, 20], ['haha', 54, -104, 66, 0, 300, 100, 40, 12],
-      ['ticket', 46, -46, 54, -8, 24, 92, 38, 10], ['bomb', 86, -8, 58, 6, 196, 26, 42, 10], ['smile', 140, -2, 46, -8, 318, 26, 34, 16]
+      ['cry', 62, 52, 62, 10, 70, 34, 42, -14], ['mic', 128, 46, 48, 0, 122, 22, 36, 20], ['haha', 48, -132, 62, 0, 226, 28, 38, 12],
+      ['ticket', 42, -74, 52, -8, 24, 22, 38, 10], ['bomb', 88, -34, 52, 6, 174, 34, 42, 10], ['smile', 36, -32, 46, -8, 318, 22, 36, 16]
     ];
     /* невысокий телефон: футер плотнее, рисовок меньше, чтобы не задевали текст */
     const SHORT = [
-      ['cry', 62, 48, 62, 10, 52, 34, 42, -14], ['mic', 128, 42, 48, 0, 148, 22, 34, 20], ['haha', 36, -128, 54, 0, 300, 100, 40, 12],
-      ['bomb', 40, -14, 54, 6, 196, 26, 42, 10], ['smile', 94, -2, 46, -8, 318, 26, 34, 16]
+      ['cry', 62, 48, 62, 10, 52, 30, 42, -14], ['mic', 128, 42, 48, 0, 112, 20, 34, 20], ['haha', 36, -128, 54, 0, 222, 26, 38, 12],
+      ['bomb', 36, -27, 46, 6, 168, 30, 42, 10], ['smile', 82, -25, 42, -8, 318, 20, 34, 16]
     ];
     const img = $('.group__i'), SIZE = 1 / 1.2;         // размер рисовок
-    let fit = 1, gap = 16, peek = 0, W = 0, H = 0, FH = 0, pieces = [], raf = 0, prev = 0, sheet = null, mob = false;
+    let fell = false, fit = 1, gap = 16, peek = 0, W = 0, H = 0, FH = 0, pieces = [], raf = 0, prev = 0, sheet = null, mob = false;
     const EYES = .628;                                  // на какой высоте фото глаза, доля от верха
     const DEG = Math.PI / 180, paths = {}; for (const k in DOODLES) paths[k] = new Path2D(DOODLES[k][0]);
 
@@ -469,12 +474,13 @@
     const build = () => {
       /* фото под футером не выше свободного места в окне: футер и фото всегда видны вместе */
       const nav = wide.matches ? 0 : 75, side = foot.offsetLeft, full = group.offsetWidth * 861 / 1920, over = foot.offsetTop + foot.offsetHeight - group.offsetTop;
-      const vis = Math.max(60, Math.min(full - over, innerHeight - nav - foot.offsetHeight - side));
+      const vis = Math.max(60, Math.min(full - over, screenH() - nav - foot.offsetHeight - side));
       fit = vis / (full - over); group.style.height = over + vis + 'px'; group.style.aspectRatio = 'auto';
       img.style.width = fit * 100 + '%'; group.classList.toggle('fit', fit < .995);
       const a = foot.getBoundingClientRect(), g = group.getBoundingClientRect(), o = wrap.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
       mob = !wide.matches; gap = a.left - o.left;
-      wrap.style.setProperty('--stop', innerHeight - (mob ? 75 : 0) - gap - (a.bottom - o.top) + 'px');
+      wrap.style.setProperty('--stop', innerHeight - gap - (a.bottom - o.top) + 'px');
+      if (mob) wrap.style.transform = img.style.transform = '';
       peek = Math.max(0, g.height - full * fit * (1 - EYES) - over - gap * .5);
       W = o.width; FH = a.height; H = g.bottom - a.top;
       cv.style.top = a.top - o.top + 'px'; cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -490,8 +496,8 @@
       const was = pieces;
       /* на планшете колонки футера ближе к центру: сжимаем вырезы влево, микрофону места нет */
       const tab = !mob && innerWidth <= 1270, kx = tab ? .86 : 1;
-      pieces = (mob ? (innerHeight <= 800 ? SHORT : NARROW) : tab ? WIDE.filter(p => p[0] !== 'mic') : WIDE).map((p, i) => ({
-        k: p[0], at: .06 + i * (mob ? .13 : .052), s: was[i] && was[i].k === p[0] ? was[i].s : 0, spin: (i % 2 ? 1 : -1) * .5,
+      pieces = (mob ? (screenH() <= 800 ? SHORT : NARROW) : tab ? WIDE.filter(p => p[0] !== 'mic') : WIDE).map((p, i) => ({
+        k: p[0], wait: i * .08, at: .06 + i * (mob ? .13 : .052), s: was[i] && was[i].k === p[0] ? was[i].s : 0, spin: (i % 2 ? 1 : -1) * .5,
         hx: mob ? L + w - p[1] * u : L + p[1] * kx * u, hy: mob ? (p[2] < 0 ? FH + p[2] * u : p[2] * u)  : (tab && p[2] > 240 && p[2] < 265 && p[1] < 600 ? 206 : p[2]) * FH / 435, hs: p[3] * u * SIZE, hr: p[4] * DEG,
         fx: W / 2 + ((mob ? p[5] / 360 * W : L + p[5] * u) - W / 2) * (mob ? 1 : fit), fy: FH + p[6] / (mob ? 134 : 455) * (H - FH), fs: p[7] * u * SIZE * Math.max(.55, fit), fr: (p[4] + p[8]) * DEG
       }));
@@ -514,6 +520,7 @@
     };
     const span = () => { const { end, way, hold } = page(); return { from: Math.round(end - way - hold), till: end - way, end, hold }; };
     const pull = () => {
+      if (mob) return;                                   // на телефоне обычная прокрутка: палец и инерцию не трогаем
       const { from, end, hold } = span(), down = scrollY > wasY; let y = scrollY;
       if (reduce) return;
       if (y < from - 2) { armed = false; metAt = 0; }
@@ -531,13 +538,14 @@
       else if (p < 1) idle = setTimeout(letGo, 380);
     };
     const letGo = () => {
+      if (mob) return;
       const { from, till } = span();
       if (!anim && !touching && scrollY > from + 2 && scrollY < till) glide(from, 520, k => k < .7 ? (k / .7) ** 2 : 1 - Math.sin((k - .7) / .3 * Math.PI) * .03);
     };
     addEventListener('scroll', pull, { passive: true });
     /* слушаем всё окно: неважно, где стоит курсор */
     addEventListener('wheel', e => {
-      if (reduce || e.ctrlKey) return;
+      if (reduce || mob || e.ctrlKey) return;
       const now = performance.now(), pause = now - wheelAt; wheelAt = now;
       if (e.deltaY < 0) { stopAnim(); return; }
       const { from, till } = span(), y = scrollY;
@@ -547,21 +555,24 @@
       if (!armed) { if (pause > 140 || now - metAt > 700) armed = true; else return; }   // разгон, с которым прилетели, не считается
       jump(y + Math.min(MOST, e.deltaY * (e.deltaMode ? 40 : 1) * TIGHT));
     }, { passive: false, capture: true });
-    addEventListener('touchstart', () => { touching = true; stopAnim(); clearTimeout(idle); if (scrollY >= span().from - 4) armed = true; }, { passive: true });
-    ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { touching = false; clearTimeout(idle); idle = setTimeout(letGo, 420); }, { passive: true }));
+    addEventListener('touchstart', () => { if (mob) return; touching = true; stopAnim(); clearTimeout(idle); if (scrollY >= span().from - 4) armed = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { if (mob) return; touching = false; clearTimeout(idle); idle = setTimeout(letGo, 420); }, { passive: true }));
     ['keydown', 'pointerdown'].forEach(n => addEventListener(n, e => { if (e.pointerType === 'touch') return; stopAnim(); armed = true; }));
     const step = now => {
       raf = 0; const dt = Math.min(.05, Math.max(.008, (now - prev) / 1000)), o = opened(); prev = now;
       let busy = false;
-      if (!reduce) img.style.transform = `translateY(${(-(1 - o) * peek).toFixed(1)}px)`;     // фото выезжает из-под листа
+      /* телефон: фото показалось, рисовки падают один раз. Заново, только когда футер ушёл с экрана */
+      if (mob) { if (o > .4) fell = true; else if (fell && foot.getBoundingClientRect().top > innerHeight) { fell = false; pieces.forEach((p, i) => { p.s = 0; p.wait = i * .08; }); draw(); } }
+      if (!reduce && !mob) img.style.transform = `translateY(${(-(1 - o) * peek).toFixed(1)}px)`;     // фото выезжает из-под листа
       for (const p of pieces) {
-        const on = o > p.at, old = p.s;
+        const on = mob ? fell : o > p.at, old = p.s;
+        if (mob && on && p.wait > 0) { p.wait -= dt; busy = true; continue; }
         p.s = reduce ? +on : Math.min(1, Math.max(0, p.s + (on ? dt / 1.05 : -dt / .5)));
         if (p.s !== old) busy = true;
       }
       if (busy) { draw(); raf = requestAnimationFrame(step); }
     };
-    const ask = () => { if (!raf && group.getBoundingClientRect().top < innerHeight) { prev = performance.now(); raf = requestAnimationFrame(step); } };
+    const ask = () => { if (!raf && (fell && mob || group.getBoundingClientRect().top < innerHeight)) { prev = performance.now(); raf = requestAnimationFrame(step); } };
     cv.className = 'cut'; cv.setAttribute('aria-hidden', 'true'); wrap.append(cv); wrap.classList.add('cut-on');
     new ResizeObserver(() => { build(); ask(); }).observe(wrap); addEventListener('resize', () => { build(); ask(); });
     addEventListener('scroll', ask, { passive: true }); build(); ask();

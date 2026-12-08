@@ -298,7 +298,7 @@ main{position:relative}
 /* Контакты и футер */
 /* Страница сначала «заканчивается» на футере: main.js ставит --stop, дальше лист упирается и пружинит обратно, а если листать без остановки, поддаётся и открывает фото */
 .end:has(.cut-on)::after{content:"";display:block;height:80vh}
-@media (max-width:768px){.end:has(.cut-on)::after{height:110vh}}
+@media (max-width:768px){.end:has(.cut-on)::after{content:none}}
 .contacts{position:sticky;top:var(--stop,auto);padding:calc(80*var(--u)) calc(16*var(--u)) 0;overflow:hidden}
 .map{position:relative;display:block;height:calc(735*var(--u));border-radius:var(--r-l);overflow:hidden;background:#33364b}
 .map__i{width:100%;height:100%;object-fit:cover}
@@ -466,7 +466,7 @@ main{position:relative}
   .qa summary{padding:16px;font-size:24px;min-height:80px}.qa__b{width:48px;height:48px}
   .qa p{padding:0 16px 16px;margin:0;font-size:16px;line-height:1.5}
 
-  .contacts{padding:64px 8px 0}
+  .contacts{position:relative;top:auto;padding:64px 8px 0}
   .map{height:calc(288*var(--m))}
   .map__i{position:absolute;max-width:none;left:calc(50% - 595*var(--m));top:0;width:calc(944*var(--m));height:calc(368*var(--m))}
   .map__o{left:calc(50% - 98*var(--m));top:calc(62*var(--m));width:calc(242*var(--m))}
