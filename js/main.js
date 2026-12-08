@@ -279,64 +279,24 @@
     document.addEventListener('pointercancel', () => { tap = null; });
   }
 
-  /* ---------- Мерч: фото из «О клубе» вырастает в первое фото, потом прокрутка листает остальные ---------- */
-  const small = $('.about__p--2'), merch = $('.merch'), big = $('.merch__ph img'), main = $('main');
-  if (!reduce && small && big) {
-    const fly = big.cloneNode(); fly.className = 'fly'; fly.alt = ''; fly.hidden = true; main.append(fly);
-    const win = $('.merch__ph'), track = $('.merch__t');
-    const mix = (a, b, k) => a + (b - a) * k, clamp = v => Math.min(1, Math.max(0, v));
-    let p = 0, x = 0, raf = 0, dist = 0, hold = 0;
+  /* ---------- Мерч на ПК: карточка слева стоит, прокрутка листает фото справа. На телефоне обычная лента ---------- */
+  const merch = $('.merch'), win = $('.merch__ph'), track = $('.merch__t');
+  if (!reduce && merch) {
+    let x = 0, raf = 0, dist = 0, hold = 0;
     const size = () => {
-      merch.classList.toggle('pin', wide.matches); merch.classList.toggle('fm', !wide.matches); merch.style.height = ''; track.style.transform = '';
+      merch.classList.toggle('pin', wide.matches); merch.style.height = track.style.transform = ''; x = 0;
       if (wide.matches) {
         dist = Math.max(0, track.offsetWidth - win.clientWidth); hold = innerHeight * .14;   // пауза до и после листания
         merch.style.height = innerHeight + dist * 1.15 + hold * 2 + 'px';
       }
       ask();
     };
-    /* Телефон: фото доезжает до верха экрана и остаётся там, пока текст уходит вверх, потом вырастает в первое фото мерча */
-    const phone = () => {
-      const A = small.getBoundingClientRect(), B = big.getBoundingClientRect(), keep = 16, meet = Math.max(150, screenH() * .3);
-      const goal = clamp((keep - A.top) / Math.max(1, B.top - A.top - (meet - keep)));
-      p += (goal - p) * .3; if (Math.abs(goal - p) < .004) p = goal;
-      const on = p > 0 && p < 1, landed = p === 1;
-      merch.classList.toggle('landed', landed); fly.hidden = !on;
-      small.style.visibility = p > 0 ? 'hidden' : ''; big.style.visibility = landed ? '' : 'hidden';
-      if (p < 1 && win.scrollLeft) win.scrollTo({ left: 0, behavior: 'instant' });
-      if (on) {
-        const k = clamp((p - .55) / .45), e = k * k * (3 - 2 * k), top = mix(Math.max(A.top, keep), B.top, e), w = mix(A.width, B.width, e), left = mix(A.left, B.left, e), sc = w / B.width;
-        fly.style.width = fly.style.height = B.width + 'px';
-        fly.style.borderRadius = parseFloat(getComputedStyle(big).borderTopLeftRadius) / sc + 'px';
-        fly.style.transform = `translate(${left}px,${top}px) scale(${sc})`;
-      }
-      if (p !== goal) raf = requestAnimationFrame(step);
-    };
     const step = () => {
-      raf = 0;
-      if (!wide.matches) return phone();
-      const m = main.getBoundingClientRect(), ab = about.getBoundingClientRect(), top = merch.getBoundingClientRect().top, a = at[photos.indexOf(small)];
-      const A = { x: ab.left - m.left + small.offsetLeft, y: ab.top - m.top + small.offsetTop, w: small.offsetWidth };
-      /* полёт начинается, когда маленькое фото в середине экрана, и заканчивается, когда блок мерча встал на место */
-      const lift = A.y + A.w / 2 + m.top - innerHeight * .56, way = top - lift, goal = clamp(-lift / way);
-      p += (goal - p) * .18; if (Math.abs(goal - p) < .0015) p = goal;
-      const landed = p === 1;
-      merch.classList.toggle('landed', landed);
-      const goX = landed ? clamp((-top - hold) / (dist * 1.15)) * dist : 0;
+      raf = 0; if (!wide.matches) return;
+      const goX = dist ? Math.min(1, Math.max(0, (-merch.getBoundingClientRect().top - hold) / (dist * 1.15))) * dist : 0;
       x += (goX - x) * .16; if (Math.abs(goX - x) < .3) x = goX;
       track.style.transform = `translate3d(${-x}px,0,0)`;
-      const on = p > 0 && p < 1;
-      fly.hidden = !on;
-      small.style.visibility = p > 0 ? 'hidden' : ''; big.style.visibility = landed ? '' : 'hidden';
-      if (on) {
-        const b = big.getBoundingClientRect(), B = { x: b.left - m.left, y: b.top - m.top, w: b.width };
-        /* вниз фото уходит раньше, чем влево: так оно не закрывает заголовок */
-        const ky = 1 - (1 - p) ** 2.6, q = clamp((p - .16) / .74), kx = q * q * (3 - 2 * q), ks = p * p * (3 - 2 * p), w = mix(A.w, B.w, ks), sc = w / B.w;
-        const cx = mix(A.x + A.w / 2 + a[0], B.x + B.w / 2, kx), cy = mix(A.y + A.w / 2 + a[1], B.y + B.w / 2, ky);
-        fly.style.width = fly.style.height = B.w + 'px';
-        fly.style.borderRadius = parseFloat(getComputedStyle(big).borderTopLeftRadius) / sc + 'px';
-        fly.style.transform = `translate(${cx}px,${cy}px) rotate(${a[2] * (1 - p)}deg) scale(${sc}) translate(-50%,-50%)`;
-      }
-      if (p !== goal || x !== goX) raf = requestAnimationFrame(step);
+      if (x !== goX) raf = requestAnimationFrame(step);
     };
     const ask = () => { raf ||= requestAnimationFrame(step); };
     addEventListener('scroll', ask, { passive: true }); addEventListener('resize', size); addEventListener('load', size); size();
@@ -445,19 +405,19 @@
     const WIDE = [
       ['page', 655, 418, 136, -12, 462, 92, 128, 14], ['bomb', 1012, 412, 158, 0, 1046, 92, 150, 10], ['cry', 752, 116, 136, 0, 742, 104, 112, -14],
       ['mic', 446, 92, 132, 0, 292, 108, 124, 24], ['curtain', 1136, 108, 136, 13, 1792, 196, 124, -8], ['ticket', 116, 252, 136, -4, 112, 96, 128, 12],
-      ['glasses', 900, 246, 134, 8, 908, 356, 122, -10], ['haha', 1146, 290, 146, 0, 1262, 336, 132, 12], ['beer', 566, 246, 130, -6, 168, 318, 122, 10],
-      ['tomato', 286, 258, 124, 0, 1104, 372, 112, -20], ['stool', 946, 78, 118, 8, 1772, 366, 124, -14], ['drum', 812, 384, 128, -6, 590, 384, 118, 12],
+      ['glasses', 900, 246, 134, 8, 908, 306, 116, -10], ['haha', 1146, 290, 146, 0, 1262, 336, 132, 12], ['beer', 566, 246, 130, -6, 168, 318, 122, 10],
+      ['tomato', 286, 258, 124, 0, 1112, 306, 108, -20], ['stool', 946, 78, 118, 8, 1772, 366, 124, -14], ['drum', 812, 384, 128, -6, 590, 384, 118, 12],
       ['mouth', 430, 264, 108, 8, 1530, 340, 112, -12], ['chicken', 612, 84, 122, -10, 1262, 72, 116, 20]
     ];
     /* телефон: x от правого края, y от верха или, с минусом, от низа футера. Пиксели макета 344 */
     const NARROW = [
       ['cry', 62, 52, 62, 10, 70, 22, 34, -14], ['mic', 128, 46, 48, 0, 118, 20, 32, 20], ['haha', 48, -132, 62, 0, 218, 17, 30, 12],
-      ['ticket', 42, -74, 52, -8, 24, 24, 34, 10], ['bomb', 88, -34, 52, 6, 162, 20, 32, 10], ['smile', 36, -32, 46, -8, 262, 18, 28, 16]
+      ['ticket', 42, -74, 52, -8, 24, 24, 34, 10], ['bomb', 88, -34, 52, 6, 162, 20, 32, 10], ['beer', 36, -32, 46, -8, 262, 18, 28, 16]
     ];
     /* невысокий телефон: футер плотнее, рисовок меньше, чтобы не задевали текст */
     const SHORT = [
       ['cry', 62, 48, 62, 10, 70, 22, 34, -14], ['mic', 128, 42, 48, 0, 118, 20, 32, 20], ['haha', 36, -128, 54, 0, 218, 17, 30, 12],
-      ['bomb', 36, -27, 46, 6, 162, 20, 32, 10], ['smile', 82, -25, 42, -8, 24, 24, 32, 16]
+      ['bomb', 36, -27, 46, 6, 162, 20, 32, 10], ['beer', 82, -25, 42, -8, 24, 24, 32, 16]
     ];
     const img = $('.group__i'), SIZE = 1 / 1.2;         // размер рисовок
     let fell = false, fit = 1, gap = 16, peek = 0, W = 0, H = 0, FH = 0, pieces = [], raf = 0, prev = 0, sheet = null, mob = false;

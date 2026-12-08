@@ -19,7 +19,7 @@
 }
 /* Сглаженные углы, как в Figma */
 @supports (corner-shape:squircle){:root{--r-xl:calc(56*var(--u));--r-l:calc(42*var(--u))}
-  .first,.first__bg,.pre__b,.show,.show__p,.food,.food__bg,.food__img,.comic,.about__p,.fly,.merch__card,.merch__ph img,.vid,.ask,.ask__bg,.qa,.map,.place,.promo,.foot,.mnav__p{corner-shape:superellipse(1.7)}.top,.merch__ph{corner-shape:superellipse(1.7)}}
+  .first,.first__bg,.pre__b,.show,.show__p,.food,.food__bg,.food__img,.comic,.about__p,.merch__card,.merch__ph img,.vid,.ask,.ask__bg,.qa,.map,.place,.promo,.foot,.mnav__p{corner-shape:superellipse(1.7)}.top,.merch__ph{corner-shape:superellipse(1.7)}}
 *,*::before,*::after{box-sizing:border-box}
 html{scrollbar-gutter:stable;scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:16px}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 max(14px,calc(16*var(--u)))/1.5 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -83,7 +83,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .head__nav a{position:relative;padding:12px calc(16*var(--u));white-space:nowrap}
 .head__nav a::after{content:"";position:absolute;inset:auto calc(16*var(--u)) 8px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
 .foot a,.place .h5{text-decoration:underline transparent;text-underline-offset:.18em;text-decoration-thickness:2px;transition:text-decoration-color .2s}
-@media (hover:hover){.head__nav a[href]:hover::after{transform:scaleX(1)}.foot a:hover,.place a.h5:hover{text-decoration-color:currentColor}}
+@media (hover:hover){.head__nav a:hover::after{transform:scaleX(1)}.foot a:hover,.place a.h5:hover{text-decoration-color:currentColor}}
 .burger{display:none}
 .h1{text-align:center;padding-top:calc(180*var(--u) + (var(--hh) - 904*var(--u))/2);padding-top:round(180*var(--u) + (var(--hh) - 904*var(--u))/2,1px)}
 .h1>span{display:flex;height:round(148.5*var(--u),1px);justify-content:center;align-items:center;white-space:pre}
@@ -202,9 +202,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .about__p--4{--x:72;--y:59;--w:109;--q:141}.about__p--5{--x:43;--y:341;--w:117;--q:151}.about__p--6{--x:1829;--y:380;--w:123;--q:159}
 
 main{position:relative}
-/* фото из «О клубе», которое вырастает в фото мерча */
 .about__s,.about__h,.about__t,.about__b,.merch .h2{z-index:1}.about__s,.about__t,.about__b,.merch .h2{position:relative}
-.fly{position:absolute;left:0;top:0;z-index:0;max-width:none;object-fit:cover;transform-origin:0 0;pointer-events:none;will-change:transform}
 
 /* Мерч */
 .merch{padding-inline:0}
@@ -223,10 +221,6 @@ main{position:relative}
 .pin .merch__card,.pin .merch__ph img{width:var(--ms);height:var(--ms)}
 .pin .merch__ph{display:block;flex:1;min-width:0;overflow:clip;border-radius:var(--r-l) 0 0 var(--r-l)}
 .pin .merch__t{display:flex;gap:calc(16*var(--u));width:max-content;padding-right:calc(48*var(--u));will-change:transform}
-/* остальные фото ждут, пока футболка долетит до своего места */
-.pin .merch__t img:not(:first-child){opacity:0;translate:calc(160*var(--u)) 0;transition:opacity .25s,translate .3s}
-.pin.landed .merch__t img:not(:first-child){opacity:1;translate:0 0;transition:opacity .6s,translate .8s var(--ease)}
-.pin.landed .merch__t img:nth-child(3){transition-delay:.1s}
 .drag{cursor:grab}.drag.on{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto;user-select:none}.drag.on a{pointer-events:none}
 
 /* Видео */
@@ -342,6 +336,10 @@ main{position:relative}
 .group__i{inset:auto 0 0;margin:0 auto;width:100%}
 /* низкое окно: фото уменьшается, чтобы футер с фото помещались целиком, края растворяются в фоне */
 .group.fit .group__i{-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+/* знак студии: по центру внизу фото, поле вокруг увеличивает область нажатия */
+.made{position:absolute;z-index:2;left:50%;bottom:calc(26*var(--u) - 12px);padding:12px;transform:translateX(-50%);transition:opacity .2s}
+.group .made img{position:static;display:block;width:max(168px,calc(238*var(--u)));height:auto}
+@media (hover:hover){.made:hover{opacity:.7}}
 .group__b{z-index:1;left:50.3%;top:49.2%;width:8.2%}.group__p{z-index:1;left:22.5%;top:51.5%;width:6.2%}
 
 .mnav,.bar{display:none}
@@ -435,16 +433,11 @@ main{position:relative}
   .about__p{left:calc(50% + var(--x)*var(--m));top:calc(var(--y)*var(--m));width:calc(80*var(--m));height:calc(103*var(--m))}
   .about__p--4{--x:-175;--y:43}.about__p--1{--x:-21;--y:26}.about__p--5{--x:113;--y:76}
   .about__p--3,.about__p--2,.about__p--6{top:calc(160*var(--m) + 40px + 238.5*var(--m) + var(--y)*var(--m))}
-  .about__p--3{--x:-196;--y:8}.about__p--2{--x:-61;--y:20;width:calc(104*var(--m));height:calc(104*var(--m))}.about__p--6{--x:113;--y:8}
+  .about__p--3{--x:-196;--y:8}.about__p--2{--x:-61;--y:6;width:calc(104*var(--m));height:calc(104*var(--m))}.about__p--6{--x:113;--y:8}
 
   .merch{padding-inline:16px}
   .merch__row{flex-direction:column;gap:16px;padding:0;margin:32px 0 0;overflow:visible}
   .merch__ph{order:-1;margin-top:0}
-  .fly{position:fixed}
-  /* фото проходит под текстом: на светлом фоне буквы тёмные, над тёмным фото становятся светлыми */
-  @supports (mix-blend-mode:difference){.merch .h2,.merch .h2.reveal.in{color:#c9c9c6;mix-blend-mode:difference}.about__t,.about__t.reveal.in{color:#a4a4a2;opacity:1;mix-blend-mode:difference}}
-  .merch.fm .merch__t img:not(:first-child){opacity:0;translate:40px 0;transition:opacity .2s,translate .2s}
-  .merch.fm.landed .merch__t img:not(:first-child){opacity:1;translate:0 0;transition:opacity .5s,translate .6s var(--ease)}
   .merch__ph img,.vid{scroll-snap-align:start}
   .merch__ph img{width:calc(304*var(--m));height:calc(304*var(--m))}
   .merch__card{width:100%;height:auto;padding:24px 16px 16px}.merch__card .lead{margin:8px 0 24px}
@@ -487,6 +480,7 @@ main{position:relative}
   .fd{display:none}.fd--laugh,.fd--haha{display:block;left:auto;right:24px}
   .fd--laugh{top:18px;width:68px;transform:rotate(15deg)}.fd--haha{top:auto;bottom:62px;right:8px;width:80px}
   .group{margin:-64px calc(-8px - 12vw) 0}
+  .made{bottom:-2px}.group .made img{width:140px}
   .group__b{top:49%}.group::after{background:linear-gradient(var(--bg) 10%,rgba(235,235,232,0))}
 
   .mnav{display:block;position:fixed;inset:0;z-index:30;background:var(--bg);padding:8px;overflow:auto}
@@ -542,7 +536,7 @@ html.preloading .bar{z-index:101;pointer-events:none}html.preloading .bar a{opac
 
 /* ---------- Курсоры: микрофон, на кликабельном рука ---------- */
 html,html *{cursor:url(../assets/cursor.svg) 6 6,auto}
-html a[href],html a[href] *,html button,html button *,html summary,html summary *,html label:not(.field),html label:not(.field) *{cursor:url(../assets/cursor-hand.svg) 12 3,pointer}
+html .head__nav a,html a[href],html a[href] *,html button,html button *,html summary,html summary *,html label:not(.field),html label:not(.field) *{cursor:url(../assets/cursor-hand.svg) 12 3,pointer}
 html .field input,html .field textarea{cursor:text}
 html button:disabled,html button:disabled *{cursor:url(../assets/cursor.svg) 6 6,default}
 
