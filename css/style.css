@@ -1,740 +1,553 @@
-/* ВОРОНЕЖСКИЙ СТЕНДАП КЛУБ — первый экран и афиша, десктоп 1920 */
+/* Воронежский стендап-клуб. Главная
+   --u: один пиксель макета 1920, --m: один пиксель макета 360 */
+@font-face{font-family:"Bebas Neue";src:url(../fonts/bebas-neue-bold.woff2) format("woff2");font-weight:700;font-display:swap;ascent-override:75%;descent-override:25%;line-gap-override:0%}
+/* высоту строки приводим к Bebas Neue, чтобы рукописные буквы не раздвигали строки */
+@font-face{font-family:"NauryzRedKeds";src:url(../fonts/nauryz-red-keds-bold.woff2) format("woff2");font-weight:700;font-display:swap;ascent-override:75%;descent-override:25%;line-gap-override:0%}
+@font-face{font-family:"Onest";src:url(../fonts/onest-cyrillic.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";src:url(../fonts/onest-latin-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:"Onest";src:url(../fonts/onest-latin.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212}
 
-@font-face {
-  font-family: "NauryzRedKeds";
-  src: url("../fonts/NauryzRedKeds-Bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: block;
+:root{
+  --bg:#EBEBE8;--ink:#222;--yellow:#FCBC17;--violet:#8F7BFF;--violet-2:#A797FF;--pink:#D9408C;--pink-2:#E066A2;--pale:#FEF3C7;--red:#C81111;
+  --u:clamp(.66px,calc(100vw / 1920),1.4px);
+  --m:clamp(.88px,calc(100vw / 360),1.2px);
+  --r-xl:calc(32*var(--u));--r-l:calc(24*var(--u));--r-s:8px;
+  --head:"Bebas Neue","Onest",sans-serif;--text:"Onest",system-ui,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --hh:clamp(calc(800*var(--u)),calc(100svh - 32*var(--u)),calc(1120*var(--u)));
+  --noise:url(../assets/noise.png);
+}
+/* Сглаженные углы, как в Figma */
+@supports (corner-shape:squircle){:root{--r-xl:calc(56*var(--u));--r-l:calc(42*var(--u))}
+  .first,.first__bg,.pre__b,.show,.show__p,.food,.food__bg,.food__img,.comic,.about__p,.fly,.merch__card,.merch__ph img,.vid,.ask,.ask__bg,.qa,.map,.place,.promo,.foot,.mnav__p{corner-shape:superellipse(1.7)}.top,.merch__ph{corner-shape:superellipse(1.7)}}
+*,*::before,*::after{box-sizing:border-box}
+html{scrollbar-gutter:stable;scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 max(14px,calc(16*var(--u)))/1.5 var(--text);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,dl,dd,fieldset{margin:0;padding:0;border:0}
+h1,h2,h3{font-weight:700}
+img,svg{display:block;max-width:100%}img{height:auto}
+a{color:inherit;text-decoration:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+[hidden]{display:none!important}
+.sprite{position:absolute;width:0;height:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.m{display:none!important}
+.nw{white-space:nowrap}
+:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.i{width:24px;height:24px;flex:none;fill:currentColor}
+.h{font-family:"NauryzRedKeds",var(--head);text-transform:none}
+.rub{font:700 .56em/0 var(--text);position:relative;top:-.5em;margin-left:.12em}
+.btn,.head__nav,.h5,.show__t,.qa summary,.hours,.foot__c,.first__sub,.afisha__sale,.tabs span,.ticket__t{letter-spacing:-.02em}
+
+.h1,.h2,.h3,.about__h,.about__s,.btn,.head__nav,.h5{font-family:var(--head);font-weight:700;text-transform:uppercase}
+.h1{font-size:calc(165*var(--u));line-height:.9;word-spacing:.04em}
+.h2{font-size:calc(83*var(--u));line-height:.9}
+.h3{font-size:calc(48*var(--u));line-height:1;letter-spacing:-.015em}
+.h5{font-size:max(19px,calc(28*var(--u)));line-height:1.2}
+.lead{font-size:max(16px,calc(22*var(--u)));line-height:1.4}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:calc(8*var(--u) + 2px);height:max(56px,calc(72*var(--u)));padding:0 24px;border-radius:var(--r-s);background:var(--yellow);color:var(--ink);font-size:max(22px,calc(28*var(--u)));line-height:1;white-space:nowrap;transition:background-color .2s,color .2s}
+.btn>.i{transition:transform .3s var(--ease)}
+/* у Bebas Neue буквы сидят выше центра строки, выравниваем */
+.btn{padding-top:.14em}.btn>.i{margin-top:-.14em}
+.qa summary>span:first-child,.day span,.tabs span,.stub>span,.mnav nav a,.ticket__t{padding-top:.14em}
+.btn--s{height:max(48px,calc(56*var(--u)))}
+.btn--white{background:#fff}
+.btn--soft{background:var(--violet-2);color:#fff}
+.btn--wide{display:flex;width:100%;margin-top:calc(24*var(--u))}
+@media (hover:hover){.btn:hover{background:var(--ink);color:#fff}.btn:hover>.i{transform:translateY(-2px) rotate(-8deg)}.btn--soft:hover{background:#fff;color:var(--ink)}}
+.btn:active{transform:scale(.98)}
+
+.sec{padding:calc(80*var(--u)) calc(48*var(--u))}
+.sec--card{padding-inline:calc(16*var(--u))}
+.row{position:relative}
+.row .h2,.afisha .h2,.merch .h2{text-align:center}
+.arrs{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:8px}
+.arr{display:grid;place-items:center;width:max(44px,calc(48*var(--u)));height:max(52px,calc(68*var(--u)));border-radius:var(--r-s);background:#fff;transition:background-color .2s,opacity .2s}
+.arr:disabled{opacity:.5;cursor:default}
+@media (hover:hover){.arr:not(:disabled):hover{background:var(--yellow)}}
+
+/* Первый экран */
+.first{position:relative;margin:calc(16*var(--u));margin:round(16*var(--u),1px);height:var(--hh);border-radius:var(--r-xl);overflow:hidden;isolation:isolate;container-type:inline-size}
+.first__bg{position:absolute;inset:0;z-index:-1;background:var(--yellow)}
+.first__bg::before{content:"";position:absolute;inset:0;background:url(../assets/p-rays.svg) center/cover;opacity:.08}
+/* лучи и волны рисует main.js, картинки остаются запасным вариантом без скрипта */
+.pt{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.waves .pt,.laugh .pt{inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px)}
+.js .first__bg::before,.js .waves::before,.js .laugh::before{display:none}
+.first__bg::after{content:"";position:absolute;inset:0;background:var(--noise) 0 0/256px;opacity:.2;mix-blend-mode:overlay;pointer-events:none}
+.head{position:absolute;z-index:5;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:calc(24*var(--u)) calc(32*var(--u)) 0}
+.head__logo img{width:calc(196*var(--u));min-width:140px}
+.head__nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;font-size:max(20px,calc(28*var(--u)));line-height:1}
+.head__nav a{position:relative;padding:12px calc(16*var(--u));white-space:nowrap}
+.head__nav a::after{content:"";position:absolute;inset:auto calc(16*var(--u)) 8px;height:2px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.foot a,.place .h5{text-decoration:underline transparent;text-underline-offset:.18em;text-decoration-thickness:2px;transition:text-decoration-color .2s}
+@media (hover:hover){.head__nav a[href]:hover::after{transform:scaleX(1)}.foot a:hover,.place a.h5:hover{text-decoration-color:currentColor}}
+.burger{display:none}
+.h1{text-align:center;padding-top:calc(180*var(--u) + (var(--hh) - 904*var(--u))/2);padding-top:round(180*var(--u) + (var(--hh) - 904*var(--u))/2,1px)}
+.h1>span{display:flex;height:round(148.5*var(--u),1px);justify-content:center;align-items:center;white-space:pre}
+.faces{display:flex;margin:0 calc(12*var(--u));position:relative;top:calc(-14*var(--u))}
+/* размеры в целых пикселях: иначе в конце появления браузер подравнивает фото и они дёргаются */
+.face{position:relative;flex:none;width:calc(106*var(--u));width:round(106*var(--u),1px);height:calc(132*var(--u));height:round(132*var(--u),1px);margin-right:calc(-22*var(--u));margin-right:round(-22*var(--u),1px);border-radius:999px;overflow:hidden}
+.face:last-child{margin-right:0}
+.face img{width:100%;height:100%;object-fit:cover;object-position:bottom}
+.face::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 calc(3*var(--u)) var(--yellow)}
+.first__sub{position:absolute;inset:auto 0 calc(188*var(--u));text-align:center;font:700 max(20px,calc(28*var(--u)))/1.2 var(--head);text-transform:uppercase}
+.ticket{position:absolute;width:21.93cqw;aspect-ratio:414/240;transform:rotate(var(--a));transition:transform .35s var(--ease)}
+.ticket>svg{width:100%;height:100%;fill:var(--c)}
+.ticket--1{--c:#A4D0F7;--a:-1deg;left:9.4cqw;top:calc(100% - 8.5cqw)}
+.ticket--2{--c:#F7D4A4;--a:3deg;left:28.9cqw;top:calc(100% - 8.2cqw)}
+.ticket--3{--c:#F7BDA4;--a:-1deg;left:48.75cqw;top:calc(100% - 8.5cqw)}
+.ticket--4{--c:#A4B0F7;--a:4deg;left:68.3cqw;top:calc(100% - 7.9cqw)}
+.ticket--1{z-index:1}.ticket--3{z-index:1}.ticket--4{z-index:2}
+.ticket__in{position:absolute;inset:0 0 50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5cqw;padding-top:.4cqw}
+.ticket__t{font:700 2.54cqw/1 var(--head);text-transform:uppercase}
+.dt{display:inline-flex;align-items:center;gap:calc(16*var(--u));white-space:nowrap}
+.dt i{font-style:normal;opacity:.5;margin-left:.2em}
+.dt b,.show__m>b{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.2;flex:none}
+.ticket .dt{font-size:max(11px,.85cqw);line-height:1.5}
+@media (hover:hover){.ticket:hover{transform:translateY(-.8cqw) rotate(calc(var(--a)*.4)) scale(1.03)}}
+
+/* Шапка остальных блоков */
+:root{--hd:calc(113*var(--u))}
+.top{position:fixed;z-index:20;inset:0 0 auto;height:var(--hd);display:flex;align-items:center;justify-content:space-between;padding:calc(24*var(--u)) calc(48*var(--u)) 0;background:#fff;border-radius:0 0 var(--r-l) var(--r-l);box-shadow:0 8px 32px rgba(34,34,34,.08);transform:translateY(-110%);visibility:hidden;transition:transform .45s var(--ease),visibility 0s .45s}
+.top .head__logo{margin-top:calc(-20*var(--u))}
+.hdr .top{transform:none;visibility:visible;transition:transform .45s var(--ease),visibility 0s}
+.hdr .dates{top:var(--hd)}.hdr .faq .h2{top:calc(var(--hd) + 32*var(--u))}
+.merch__pin{transition:padding-top .45s var(--ease)}.hdr .pin .merch__pin{padding-top:var(--hd)}
+
+/* Афиша */
+.afisha{padding-top:calc(144*var(--u))}
+.afisha__sale{margin:calc(24*var(--u)) 0 calc(24*var(--u));text-align:center;font:700 max(20px,calc(28*var(--u)))/1.2 var(--head);text-transform:uppercase}
+.dates{position:sticky;top:0;z-index:5;margin:0 calc(-16*var(--u)) calc(24*var(--u));padding:calc(16*var(--u));background:var(--bg);border-radius:0 0 calc(24*var(--u)) calc(24*var(--u))}
+.dates__row{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-right:calc(120*var(--u));-webkit-mask:linear-gradient(90deg,#000 calc(100% - 340*var(--u)),transparent calc(100% - 90*var(--u)));mask:linear-gradient(90deg,#000 calc(100% - 340*var(--u)),transparent calc(100% - 90*var(--u)))}
+.dates__row.mid{--f1:calc(90*var(--u));--f2:calc(240*var(--u));-webkit-mask:linear-gradient(90deg,transparent var(--f1),#000 var(--f2),#000 calc(100% - 340*var(--u)),transparent calc(100% - 90*var(--u)));mask:linear-gradient(90deg,transparent var(--f1),#000 var(--f2),#000 calc(100% - 340*var(--u)),transparent calc(100% - 90*var(--u)))}
+.dates__row.end{-webkit-mask:linear-gradient(90deg,transparent calc(90*var(--u)),#000 calc(240*var(--u)));mask:linear-gradient(90deg,transparent calc(90*var(--u)),#000 calc(240*var(--u)))}
+.dates__row::-webkit-scrollbar,.ribbon::-webkit-scrollbar,.merch__row::-webkit-scrollbar,.merch__ph::-webkit-scrollbar,.videos::-webkit-scrollbar{display:none}
+.day{flex:none;width:calc(86*var(--u));height:calc(88*var(--u));padding-right:calc(16*var(--u));position:relative;font-family:var(--head);font-weight:700;text-transform:uppercase}
+.day span{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:calc(70*var(--u));height:100%;border-radius:calc(16*var(--u));font-size:calc(36*var(--u));line-height:1;transition:background-color .2s}
+.day b{font-weight:700}
+.day small{font-size:max(12px,calc(20*var(--u)));opacity:.5}
+.day.we{color:var(--red)}
+.day.mon{margin-left:calc(16*var(--u))}.day.mon:first-child{margin-left:0}
+.day.mon::after{content:"";position:absolute;left:calc(-16*var(--u));top:20%;height:60%;width:1px;background:rgba(34,34,34,.12)}
+.day.in::before{content:"";position:absolute;inset:0 0 0 calc(-16*var(--u));background:var(--pale)}
+.day.a::before{left:calc(20*var(--u))}.day.z::before{right:calc(40*var(--u))}
+.day.a.z::before{display:none}
+.day.mon.in::before{left:calc(-32*var(--u))}.day.mon.a::before{left:calc(20*var(--u))}
+.day.mon.in::after{display:none}
+.day.a span,.day.z span{background:var(--yellow);color:var(--ink)}
+@media (hover:hover){.day:not(.in):hover span{background:#fff}}
+.day:focus-visible{outline-offset:-3px}
+.dates__prev{right:auto!important;left:calc(16*var(--u))}
+.dates__next:disabled{opacity:0;visibility:hidden}
+.dates__next{position:absolute;right:calc(16*var(--u));top:50%;transform:translateY(-50%)}
+.shows{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(16*var(--u))}
+.show{display:flex;flex-direction:column;background:#fff;border-radius:var(--r-l);overflow:hidden}
+.show__p{display:block;overflow:hidden;aspect-ratio:352/448;border-radius:var(--r-l);background:#333}
+.show__p img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.show__b{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:calc(16*var(--u));padding:calc(32*var(--u)) calc(16*var(--u)) calc(24*var(--u));min-height:calc(170*var(--u))}
+.show__t{font:700 max(24px,calc(36*var(--u)))/1 var(--head);text-transform:uppercase}
+.show__m{display:flex;flex-wrap:wrap;align-items:center;gap:8px calc(16*var(--u));font-size:max(14px,calc(16*var(--u)))}
+.stub{display:inline-flex;font:700 max(17px,calc(20*var(--u)))/1 var(--head);text-transform:uppercase;height:calc(22px + 12*var(--u));transition:color .2s}
+.stub>span{background:var(--bg);border-radius:4px;display:flex;align-items:center;padding:.14em .4em 0 .5em;transition:background-color .2s}
+.stub>span+span{width:16px;padding:0;margin-left:-1px;border-left:2px dashed #fff}
+.stub .rub{top:-.3em}
+.show--off .show__p{filter:grayscale(1)}
+.show--off .show__t,.show--off .dt{opacity:.3}
+@media (hover:hover){a.show:hover .show__p img{transform:scale(1.05)}a.show:hover .stub>span{background:var(--yellow)}}
+/* В выбранный день шоу нет. Высоту, равную карточке, ставит main.js */
+.shows__none{display:flex;flex-direction:column;align-items:center;justify-content:center;height:calc(618*var(--u));text-align:center}
+.shows__none img{width:calc(229*var(--u));min-width:150px}
+.shows__none p{text-wrap:balance;margin:calc(32*var(--u)) 0 calc(48*var(--u));font:700 max(26px,calc(36*var(--u)))/1 var(--head);letter-spacing:-.02em;text-transform:uppercase}
+.shows__none .btn{min-width:calc(406*var(--u))}
+
+/* Меню */
+.food{position:relative;height:calc(540*var(--u));border-radius:var(--r-l);color:#fff}
+.food__bg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:var(--violet)}
+.waves::before,.laugh::before{content:"";position:absolute;pointer-events:none}
+.waves::before{left:calc(-510*var(--u));top:calc(-64*var(--u));width:calc(2908*var(--u));height:calc(616*var(--u));background:url(../assets/p-waves.svg) 0 0/100% 100%;opacity:.05}
+.laugh::before{left:calc(-1202*var(--u));top:calc(-241*var(--u));width:calc(3451*var(--u));height:calc(892*var(--u));background:url(../assets/p-laugh.svg) 0 0/100% 100%;opacity:.05;transform:rotate(180deg)}
+.food__t{position:relative;z-index:1;height:100%;padding:calc(64*var(--u));display:flex;flex-direction:column;align-items:flex-start}
+.food .lead{opacity:.7;max-width:calc(600*var(--u));margin-top:calc(16*var(--u))}
+.food__b{display:flex;gap:calc(16*var(--u));margin-top:auto}
+.food__b .btn{width:max(210px,calc(299*var(--u)))}
+.food__img{position:absolute;right:0;bottom:0;width:calc(1300*var(--u));max-width:none;border-radius:0 0 var(--r-l) 0;pointer-events:none}
+
+/* Комики */
+.ribbon{display:flex;gap:calc(16*var(--u));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory}
+.comics{margin-top:calc(56*var(--u))}
+.comic{position:relative;flex:none;width:calc((100% - 64*var(--u))/5);aspect-ratio:352/444;border-radius:var(--r-l);overflow:hidden;scroll-snap-align:start;background:#cfcfd2}
+.comic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.comic__h{position:absolute;inset:0;opacity:0;transition:opacity .2s}
+.comic__h{pointer-events:none}
+.comic__h::after{content:"";position:absolute;inset:56% 0 0;background:linear-gradient(rgba(20,16,16,0),rgba(20,16,16,.85))}
+.comic__n{position:absolute;z-index:1;inset:auto calc(24*var(--u)) calc(24*var(--u));display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;font:700 max(22px,calc(36*var(--u)))/1 var(--head);letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap}
+.comic__n a{flex:none;margin-top:-.14em;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--ink);letter-spacing:0;transition:background-color .2s}
+.comic__n .i{width:16px;height:16px}
+@media (hover:hover){.comic__n a:hover{background:var(--yellow)}.comic:hover .comic__h{pointer-events:auto}}
+.comic.on .comic__h{pointer-events:auto}
+.comic:focus-visible .comic__h,.comic.on .comic__h{opacity:1}.comic:focus-visible{outline-offset:-3px}
+@media (hover:hover){.comic:hover .comic__h{opacity:1}}
+
+/* О клубе */
+.about{overflow-x:clip;position:relative;min-height:calc(807*var(--u));padding:calc(80*var(--u)) calc(48*var(--u));text-align:center}
+.about__s{font-size:calc(48*var(--u));line-height:1}
+.about__h{font-size:calc(125*var(--u));line-height:.9;margin-top:calc(24*var(--u));position:relative}
+.about__t{max-width:max(520px,calc(717*var(--u)));margin:calc(24*var(--u)) auto calc(40*var(--u));opacity:.7}
+.about__b{min-width:calc(400*var(--u))}
+.about__p{will-change:translate;position:absolute;border-radius:var(--r-l);object-fit:cover;left:calc(var(--x)/1920*100%);top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--q)*var(--u))}
+.about__p--1{--x:1679;--y:94;--w:101;--q:129}.about__p--2{--x:1484;--y:539;--w:211;--q:211}.about__p--3{--x:267;--y:589;--w:121;--q:157}
+.about__p--4{--x:72;--y:59;--w:109;--q:141}.about__p--5{--x:43;--y:341;--w:117;--q:151}.about__p--6{--x:1829;--y:380;--w:123;--q:159}
+
+main{position:relative}
+/* фото из «О клубе», которое вырастает в фото мерча */
+.about__s,.about__h,.about__t,.about__b,.merch .h2{z-index:1}.about__s,.about__t,.about__b,.merch .h2{position:relative}
+.fly{position:absolute;left:0;top:0;z-index:0;max-width:none;object-fit:cover;transform-origin:0 0;pointer-events:none;will-change:transform}
+
+/* Мерч */
+.merch{padding-inline:0}
+.merch__row{display:flex;gap:calc(16*var(--u));margin-top:calc(56*var(--u));padding:0 calc(48*var(--u));overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-padding:0 calc(48*var(--u))}
+.merch__ph,.merch__t{display:contents}
+.merch__card,.merch__ph img{flex:none;width:calc(598*var(--u));height:calc(598*var(--u));border-radius:var(--r-l)}
+.merch__ph img{object-fit:cover}
+.merch__card{display:flex;flex-direction:column;background:#fff;padding:calc(40*var(--u))}
+.merch__card .lead{margin-top:calc(24*var(--u))}
+.merch__card .btn{margin-top:auto}
+/* Мерч «прилипает»: карточка слева стоит, фото справа листаются прокруткой, и только потом страница идёт дальше.
+   Высоту секции и сдвиг ленты считает main.js */
+.merch.pin{--ms:clamp(300px,min(calc(598*var(--u)),calc(100svh - 252*var(--u))),calc(598*var(--u)));padding-block:0}
+.pin .merch__pin{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;overflow-x:clip}
+.pin .merch__row{overflow:visible;padding-right:0;margin-top:calc(48*var(--u))}
+.pin .merch__card,.pin .merch__ph img{width:var(--ms);height:var(--ms)}
+.pin .merch__ph{display:block;flex:1;min-width:0;overflow:clip;border-radius:var(--r-l) 0 0 var(--r-l)}
+.pin .merch__t{display:flex;gap:calc(16*var(--u));width:max-content;padding-right:calc(48*var(--u));will-change:transform}
+/* остальные фото ждут, пока футболка долетит до своего места */
+.pin .merch__t img:not(:first-child){opacity:0;translate:calc(160*var(--u)) 0;transition:opacity .25s,translate .3s}
+.pin.landed .merch__t img:not(:first-child){opacity:1;translate:0 0;transition:opacity .6s,translate .8s var(--ease)}
+.pin.landed .merch__t img:nth-child(3){transition-delay:.1s}
+.drag{cursor:grab}.drag.on{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto;user-select:none}.drag.on a{pointer-events:none}
+
+/* Видео */
+.video{padding-inline:0;overflow:hidden}
+.video .arrs{right:calc(48*var(--u))}
+.videos{position:relative;height:calc(600*var(--u));margin-top:calc(56*var(--u))}
+.vid{position:absolute;left:50%;top:50%;width:calc(1011*var(--u));aspect-ratio:1011/600;border-radius:var(--r-l);overflow:hidden;background:#333;transform:translate(-50%,-50%)}
+.videos.go .vid{transition:transform .45s cubic-bezier(.3,.7,.2,1),filter .45s}
+.vid img{width:100%;height:100%;object-fit:cover}
+.vid[data-pos="1"]{transform:translate(calc(-50% + 805*var(--u)),-50%) scale(.5608);filter:grayscale(1);z-index:-1}
+.vid[data-pos="-1"]{transform:translate(calc(-50% - 805*var(--u)),-50%) scale(.5608);filter:grayscale(1);z-index:-1}
+.vid__p{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:calc(120*var(--u));height:calc(96*var(--u));border-radius:calc(16*var(--u));background:var(--yellow);opacity:0;transition:opacity .2s}
+.vid__p .i{width:40%;height:40%}
+.vid:focus-visible .vid__p{opacity:1}
+@media (hover:hover){.vid[data-pos="0"]:hover .vid__p{opacity:1}}
+
+/* Формы */
+.ask{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,calc(834*var(--u)));gap:calc(48*var(--u));min-height:calc(488*var(--u));padding:calc(64*var(--u)) calc(48*var(--u));border-radius:var(--r-l);color:#fff}
+.ask--pink{--c:var(--pink);--tab:var(--pink-2)}.ask--violet{--c:var(--violet);padding-inline:calc(64*var(--u))}
+.ask__bg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:var(--c,var(--pink))}
+.ask__t{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.ask__t p{font-size:max(16px,calc(22*var(--u)));line-height:1.4;max-width:calc(590*var(--u))}
+.form{position:relative;display:flex;flex-direction:column}
+.form>.btn{margin-top:auto;width:100%}
+.tabs{display:flex;padding:4px;margin-bottom:8px;border:1px solid rgba(255,255,255,.2);border-radius:var(--r-s);min-width:0}
+.tabs label{flex:1 1 0;position:relative;cursor:pointer}
+.tabs label+label::before{content:"";position:absolute;left:0;top:25%;height:50%;width:1px;background:rgba(255,255,255,.2)}
+.tabs label:has(:checked)::before,.tabs label:has(:checked)+label::before{display:none}
+.tabs input{position:absolute;opacity:0;inset:0}
+.tabs span{display:grid;place-items:center;height:max(40px,calc(46*var(--u)));padding:.14em 4px 0;border-radius:4px;font:700 max(17px,calc(28*var(--u)))/1 var(--head);text-transform:uppercase;white-space:nowrap;color:rgba(255,255,255,.7);transition:background-color .2s,color .2s}
+.tabs :checked+span{background:var(--tab);color:#fff}
+.tabs :focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.form__g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form__g>:first-child{grid-column:1/-1}.form__g--q>:first-child{grid-column:auto}
+.field{position:relative;display:block}.field--area{grid-column:1/-1}
+.field input,.field textarea{display:block;width:100%;height:max(48px,calc(56*var(--u)));padding:0 calc(16px + 8*var(--u));border:1px solid rgba(255,255,255,.2);border-radius:var(--r-s);background:transparent;color:#fff;font-size:max(16px,calc(22*var(--u)));line-height:1.4;outline:0;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.field textarea{height:calc(140*var(--u));min-height:112px;padding-block:calc(8px + 8*var(--u));resize:none}
+.field ::placeholder{color:#fff;opacity:.5}
+.field :focus{border-color:#fff}
+.field input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 99999s}
+.field.err input,.field.err textarea{border-color:var(--yellow);box-shadow:inset 0 0 0 1px var(--yellow)}
+.check{position:relative;display:flex;align-items:center;gap:8px;margin:calc(8px + 8*var(--u)) 0 calc(16px + 8*var(--u));font-size:max(14px,calc(16*var(--u)));line-height:1.5;cursor:pointer}
+.check input{position:absolute;left:0;margin:0;width:24px;height:24px;opacity:0;cursor:pointer}
+.check__b{flex:none;width:24px;height:24px;border:1px solid rgba(255,255,255,.5);border-radius:8px;transition:background-color .2s}
+.check :checked+.check__b{border-color:var(--yellow);background:var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/16px no-repeat}
+.check :focus-visible+.check__b{outline:2px solid #fff;outline-offset:2px}
+.check.err .check__b{border:2px solid var(--yellow)}
+.check a{text-decoration:underline;text-underline-offset:.15em}
+.done{position:relative;align-self:center;outline:0}
+.done__t{font:700 calc(48*var(--u) + 8px)/1 var(--head);text-transform:uppercase;margin-bottom:16px}
+.done p+p{font-size:max(16px,calc(22*var(--u)));line-height:1.4}
+
+/* Вопросы */
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,calc(904*var(--u)));gap:calc(48*var(--u))}
+.faq .h2{position:sticky;top:calc(48*var(--u));align-self:start}
+.faq__l{display:grid;gap:calc(16*var(--u))}
+.qa{background:#fff;border-radius:var(--r-l);overflow:hidden;interpolate-size:allow-keywords}
+.qa summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:calc(26*var(--u)) calc(26*var(--u)) calc(26*var(--u)) calc(40*var(--u));font:700 max(24px,calc(36*var(--u)))/1 var(--head);text-transform:uppercase;cursor:pointer;list-style:none}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary:focus-visible{outline-offset:-3px;border-radius:var(--r-l)}
+.qa__b{flex:none;display:grid;place-items:center;width:max(48px,calc(72*var(--u)));height:max(44px,calc(56*var(--u)));border-radius:var(--r-s);background:rgba(34,34,34,.1);transition:background-color .2s}
+.qa__b .i{transition:transform .25s}
+.qa[open] .qa__b .i{transform:rotate(180deg)}
+.qa p{max-width:calc(675*var(--u) + 40px);padding:0 calc(40*var(--u)) calc(32*var(--u));margin-top:calc(-8*var(--u));font-size:max(16px,calc(19*var(--u)));line-height:1.4;opacity:.7}
+.qa::details-content{height:0;overflow:clip;transition:height .25s,content-visibility .25s allow-discrete}
+.qa[open]::details-content{height:auto}
+@media (hover:hover){.qa summary:hover .qa__b{background:var(--yellow)}}
+
+/* Контакты и футер */
+/* Страница сначала «заканчивается» на футере: main.js ставит --stop, дальше лист упирается и пружинит обратно, а если листать без остановки, поддаётся и открывает фото */
+.end:has(.cut-on)::after{content:"";display:block;height:80vh}
+@media (max-width:768px){.end:has(.cut-on)::after{height:110vh}}
+.contacts{position:sticky;top:var(--stop,auto);padding:calc(80*var(--u)) calc(16*var(--u)) 0;overflow:hidden}
+.map{position:relative;display:block;height:calc(735*var(--u));border-radius:var(--r-l);overflow:hidden;background:#33364b}
+.map__i{width:100%;height:100%;object-fit:cover}
+.map__o,.map__k{position:absolute;max-width:none}
+.map__o{left:52.65%;top:calc(124*var(--u));width:calc(483*var(--u))}
+.map__k{left:47.9%;top:calc(152*var(--u));width:calc(231*var(--u))}
+.place{position:absolute;left:calc(80*var(--u));top:calc(144*var(--u));width:max(400px,calc(588*var(--u)));min-height:calc(551*var(--u));padding:calc(32*var(--u));border-radius:var(--r-l);background:#fff;display:flex;flex-direction:column;gap:calc(20*var(--u))}
+.place .h3{margin-bottom:calc(4*var(--u))}
+.place__i>p{opacity:.5;font-size:max(14px,calc(22*var(--u)));line-height:1.4}
+.hours{display:flex;justify-content:space-between;font:700 max(19px,calc(28*var(--u)))/1.28 var(--head);text-transform:uppercase}
+.hours dt{opacity:.3}.hours dd{white-space:nowrap}
+.soc{display:flex;gap:8px;margin-top:auto}
+.soc a{flex:1;display:grid;place-items:center;height:max(44px,calc(56*var(--u)));border-radius:var(--r-s);background:rgba(34,34,34,.1);transition:background-color .2s}
+.soc .i{width:28px;height:28px}
+@media (hover:hover){.soc a:hover{background:var(--yellow)}}
+.promo{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:calc(120*var(--u));margin-top:calc(-90*var(--u));padding:calc(16*var(--u)) calc(64*var(--u)) calc(16*var(--u)) calc(42*var(--u));border-radius:var(--r-l);background:#fff}
+/* у Bebas Neue буквы выше центра строки: опускаем текст ровно на середину */
+.promo .h3{padding-top:.14em}
+.promo .i{width:28px;height:24px}
+.foot{position:relative;z-index:2;height:max(330px,calc(435*var(--u)));padding:calc(32*var(--u));border-radius:var(--r-l);background:var(--yellow);overflow:hidden;font-family:var(--head)}
+.foot>*{position:absolute}
+.foot__logo{left:calc(32*var(--u));top:calc(30*var(--u));width:calc(283*var(--u))}
+.foot__c{top:calc(48*var(--u));left:66.7%;display:flex;flex-direction:column;align-items:flex-start;font-size:max(19px,calc(28*var(--u)));font-weight:700;line-height:1.2;text-transform:uppercase;gap:calc(18.4*var(--u))}
+.foot__c--k{left:82.9%}
+.foot__c>p{font:500 max(14px,calc(22*var(--u)))/1.4 var(--text);text-transform:none;opacity:.5;margin-bottom:calc(8*var(--u))}
+.foot__s{display:flex;gap:calc(32*var(--u))}
+.foot .hours{display:grid;gap:0;font-size:inherit}
+.foot .hours div{display:flex}.foot .hours dt{width:calc(64*var(--u));min-width:44px}
+.foot__l{left:calc(32*var(--u));bottom:calc(28*var(--u));display:grid;grid-template-columns:auto auto;gap:calc(8*var(--u)) calc(24*var(--u));justify-content:start;font:500 max(12px,calc(14*var(--u)))/1.5 var(--text);color:rgba(34,34,34,.6)}
+.foot__l a{justify-self:start}
+.foot__d{inset:0;pointer-events:none}
+.fd{position:absolute;max-width:none;left:calc(var(--x)/1888*100%);top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u))}
+.fd--laugh{--x:704;--y:83;--w:124}.fd--curtain{--x:1072;--y:60;--w:118;transform:rotate(13deg)}.fd--haha{--x:1046;--y:287;--w:169}.fd--bomb{--x:944;--y:333;--w:158}.fd--page{--x:606;--y:375;--w:101;transform:rotate(-12deg)}
+/* Футер-бумага: жёлтый лист с вырезами и выпавшие кусочки рисует main.js */
+.cut{position:absolute;z-index:2;left:0;pointer-events:none}
+.cut-on .foot{z-index:3;background:none;overflow:visible}.cut-on .foot__d,.cut-on .group__b,.cut-on .group__p{display:none}
+.cut-on .group{z-index:1}.cut-on .group::after{inset:0 0 72%}
+.group{position:relative;margin:calc(-406*var(--u)) calc(-16*var(--u)) 0;aspect-ratio:1920/861;overflow:hidden;background:linear-gradient(90deg,#cec9cb,#d9d8da)}
+.group::after{content:"";position:absolute;inset:0 0 43%;background:linear-gradient(var(--bg),rgba(235,235,232,0))}
+.group img{position:absolute}
+.group__i{inset:auto 0 0;margin:0 auto;width:100%}
+/* низкое окно: фото уменьшается, чтобы футер с фото помещались целиком, края растворяются в фоне */
+.group.fit .group__i{-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.group__b{z-index:1;left:50.3%;top:49.2%;width:8.2%}.group__p{z-index:1;left:22.5%;top:51.5%;width:6.2%}
+
+.mnav,.bar{display:none}
+
+/* Планшет */
+@media (max-width:1270px){
+  .shows{grid-template-columns:repeat(4,1fr)}
+  .comic{width:calc((100% - 48*var(--u))/4)}
+  .head__nav a{padding-inline:10px}
+  .food__img{width:min(calc(1300*var(--u)),60%)}
+  .group{margin-top:-190px}
+  .about__p--1{--x:1740;--y:40}
+  .place{top:calc(120*var(--u));left:calc(48*var(--u))}
+  .map{height:calc(800*var(--u))}
+  .foot__l{grid-template-columns:auto}
+  .foot__c{left:58%}.foot__c--k{left:76%}
+  .fd--laugh{--x:640}.fd--curtain{--x:860}.fd--haha{--x:820}.fd--bomb{--x:690}.fd--page{--x:520}
+}
+@media (max-width:1100px){.food__img{width:54%}.about__h{font-size:calc(115*var(--u))}.show__m{gap:8px}.show .dt{gap:8px}.map__o{left:56%}.map__k{left:50%}}
+
+/* Мобильная версия */
+@media (max-width:768px){
+  :root{--r-xl:32px;--r-l:24px}
+  @supports (corner-shape:squircle){:root{--r-xl:48px;--r-l:36px}}
+  .m{display:revert!important}.d{display:none!important}
+  html{scroll-padding-top:0}
+  body{font-size:16px;padding-bottom:calc(75px + env(safe-area-inset-bottom))}
+  .sec,.afisha{padding:64px 16px}.sec--card{padding-inline:8px}
+  .h2{font-size:calc(53*var(--m));word-spacing:.02em}
+  .h3{font-size:calc(24*var(--m));line-height:1}
+  .h5{font-size:20px}.lead{font-size:16px;line-height:1.5}
+  .btn,.btn--s{height:56px;font-size:28px;gap:8px;padding:.14em 16px 0}
+  .btn--wide{margin-top:24px}
+  .arrs,.dates__next,.head__nav,.head__buy{display:none}
+
+  /* первый экран целиком помещается над нижней панелью: --f уменьшает заголовок на невысоких телефонах */
+  :root{--hh:clamp(520px,calc(100svh - 91px),calc(780*var(--m)));--f:min(var(--m),calc((var(--hh) - 150*var(--m) - 150px)/310))}
+  .first{margin:8px}
+  .first__bg::before{background-size:auto 110%;inset:-20% -40%}
+  .head{padding:12px 16px 0}.head__logo img{width:147px}
+  :root{--hd:70px}.top{padding:0 16px;border-radius:0 0 24px 24px}.top .head__logo{margin:0}.top .btn{display:none}.top .burger{border-color:var(--ink)}.top .burger span{background:var(--ink)}
+  .burger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:64px;height:44px;border:1px solid #fff;border-radius:8px;color:#fff}
+  .burger span{width:24px;height:2px;background:#fff;border-radius:1px}
+  .h1{font-size:calc(66*var(--f));padding-top:calc(96px + max(0px,(var(--hh) - 130px - 160*var(--m) - 297*var(--f))/2))}
+  .h1>span{display:block;height:auto;white-space:nowrap}
+  .h1>span:nth-child(2){display:flex}
+  .faces{width:calc(58*var(--f));height:calc(58*var(--f));margin:0 1px;top:calc(-5*var(--f))}
+  .face{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;transform:scale(.6);animation:none!important;transition:opacity .35s,transform .45s var(--ease)}
+  .face.on{opacity:1;transform:none}.face::after{display:none}
+  .first__sub{inset:auto 0 calc(166*var(--m));font-size:20px}
+  .tickets{position:absolute;left:50%;bottom:0;width:calc(344*var(--m));height:calc(780*var(--m));transform:translateX(-50%);pointer-events:none}
+  .ticket{width:calc(207*var(--m));pointer-events:auto}
+  .ticket--1{left:calc(-21*var(--m));top:calc(630*var(--m));z-index:0}
+  .ticket--2{left:calc(157*var(--m));top:calc(628*var(--m));z-index:1}
+  .ticket--3{left:calc(-10*var(--m));top:calc(703*var(--m));z-index:3}
+  .ticket--4{left:calc(153*var(--m));top:calc(703*var(--m));z-index:2}
+  .ticket__in{gap:0;padding:0}
+  .ticket__t{font-size:calc(24*var(--m))}.ticket .dt{font-size:calc(10*var(--m));gap:8px}.ticket .dt b{width:3px;height:3px}
+
+  .afisha__sale{margin:24px 0;font-size:20px;text-wrap:balance}
+  .afisha__sale{margin-bottom:16px!important}
+  .dates{margin:0 -16px 16px;padding:8px 0;border-radius:0}
+  .dates__row,.dates__row.mid,.dates__row.end{padding:0 16px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent)}.dates__row.end{-webkit-mask:none;mask:none}
+  .comic--copy{display:none}
+  .comic__n{inset:auto 16px 16px;font-size:28px}.comic__n a{width:44px;height:44px}
+  .day{width:50px;height:61px;padding:0}.day span{width:50px;border-radius:8px;font-size:24px}.day small{font-size:17px}
+  .day.mon{margin-left:0}.day.mon::after{display:none}
+  .day.in::before,.day.mon.in::before{inset:0}.day.a::before,.day.mon.a::before{left:25px}.day.z::before{right:25px}
+  .shows{grid-template-columns:minmax(0,1fr);gap:16px}
+  .show__p{aspect-ratio:328/410}
+  .show__b{padding:24px 16px;gap:8px;min-height:0}.show__t{font-size:24px}
+  .show__m{font-size:16px;gap:8px 16px}.dt{gap:16px}.stub{height:34px;font-size:20px}
+  .shows__none img{width:180px}.shows__none p{margin:24px 0 32px;font-size:28px;max-width:280px}.shows__none .btn{width:100%;font-size:24px}
+
+  #menu{padding-top:88px}
+  .food{height:auto;padding:0}
+  .food__img{inset:calc(-34*var(--m)) 0 auto;margin:0 auto;width:100%;height:auto;aspect-ratio:344/230;object-fit:cover;border-radius:0;-webkit-mask:linear-gradient(#000 38.3%,transparent);mask:linear-gradient(#000 38.3%,transparent)}
+  .food__t{height:auto;padding:calc(66.86% - 22*var(--m)) 16px 32px}
+  .food .lead{max-width:none;margin:16px 0 24px}
+  .food__b{flex-direction:column;gap:8px;width:100%}.food__b .btn{width:100%}
+  .waves::before{left:-480px;top:0;width:150%;min-width:1500px;height:110%;background-size:auto 100%}
+  .laugh::before{left:-900px;top:-120px;width:2600px;height:130%}
+
+  .ribbon,.merch__ph,.videos{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;margin:32px -16px 0;padding:0 16px;scroll-padding:0 16px;height:auto;overscroll-behavior-x:contain}
+  .comic{width:calc(304*var(--m))}
+
+  .about{min-height:0;padding:calc(160*var(--m)) 16px 64px}
+  .about__s{font-size:24px}.about__h{font-size:calc(53*var(--m));margin-top:16px}
+  .about__t{max-width:none;margin:calc(134*var(--m)) 0 24px;font-size:16px}
+  .about__b{width:100%;min-width:0}
+  .about__p{left:calc(50% + var(--x)*var(--m));top:calc(var(--y)*var(--m));width:calc(80*var(--m));height:calc(103*var(--m))}
+  .about__p--4{--x:-175;--y:43}.about__p--1{--x:-21;--y:26}.about__p--5{--x:113;--y:76}
+  .about__p--3,.about__p--2,.about__p--6{top:calc(160*var(--m) + 40px + 238.5*var(--m) + var(--y)*var(--m))}
+  .about__p--3{--x:-196;--y:8}.about__p--2{--x:-61;--y:20;width:calc(104*var(--m));height:calc(104*var(--m))}.about__p--6{--x:113;--y:8}
+
+  .merch{padding-inline:16px}
+  .merch__row{flex-direction:column;gap:16px;padding:0;margin:32px 0 0;overflow:visible}
+  .merch__ph{order:-1;margin-top:0}
+  .fly{position:fixed}
+  /* фото проходит под текстом: на светлом фоне буквы тёмные, над тёмным фото становятся светлыми */
+  @supports (mix-blend-mode:difference){.merch .h2,.merch .h2.reveal.in{color:#c9c9c6;mix-blend-mode:difference}.about__t,.about__t.reveal.in{color:#a4a4a2;opacity:1;mix-blend-mode:difference}}
+  .merch.fm .merch__t img:not(:first-child){opacity:0;translate:40px 0;transition:opacity .2s,translate .2s}
+  .merch.fm.landed .merch__t img:not(:first-child){opacity:1;translate:0 0;transition:opacity .5s,translate .6s var(--ease)}
+  .merch__ph img,.vid{scroll-snap-align:start}
+  .merch__ph img{width:calc(304*var(--m));height:calc(304*var(--m))}
+  .merch__card{width:100%;height:auto;padding:24px 16px 16px}.merch__card .lead{margin:8px 0 24px}
+
+  .video{padding-inline:16px}
+  .vid,.vid[data-pos]{position:relative;inset:auto;flex:none;width:calc(304*var(--m));transform:none;filter:none;z-index:auto}
+  .vid__p{opacity:1;width:56px;height:48px;border-radius:12px}.vid__p .i{width:24px;height:24px}
+
+  .ask,.ask--violet{display:block;padding:32px 16px 16px}
+  .ask__t{gap:16px;margin-bottom:24px}.ask__t p{font-size:16px;line-height:1.5;max-width:none}
+  .tabs{flex-direction:column}.tabs label{flex:none}.tabs label::before{display:none}.tabs span{height:48px;font-size:28px;font-size:min(28px,7.2vw)}
+  .form__g{grid-template-columns:1fr}.form__g>*{grid-column:auto!important}
+  .field input{height:56px;font-size:16px;padding:0 16px}.field textarea{height:136px;font-size:16px;padding:16px}
+  .check{align-items:flex-start;font-size:16px;margin:16px 0}
+  .done{padding:8px 0 24px}.done__t{font-size:40px}
+
+  .faq{display:block}.faq .h2{position:static;text-align:center;margin-bottom:32px}
+  .faq__l{gap:8px}
+  .qa summary{padding:16px;font-size:24px;min-height:80px}.qa__b{width:48px;height:48px}
+  .qa p{padding:0 16px 16px;margin:0;font-size:16px;line-height:1.5}
+
+  .contacts{padding:64px 8px 0}
+  .map{height:calc(288*var(--m))}
+  .map__i{position:absolute;max-width:none;left:calc(50% - 595*var(--m));top:0;width:calc(944*var(--m));height:calc(368*var(--m))}
+  .map__o{left:calc(50% - 98*var(--m));top:calc(62*var(--m));width:calc(242*var(--m))}
+  .map__k{left:calc(50% - 143*var(--m));top:calc(76*var(--m));width:calc(116*var(--m))}
+  .place{position:static;width:auto;min-height:0;margin-top:8px;padding:24px 16px 16px;gap:16px}
+  .place .h3{font-size:calc(53*var(--m));line-height:.9;margin-bottom:24px}
+  .place__i>p{font-size:16px;line-height:1.5}
+  .hours{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:20px;line-height:1.2}
+  .soc{margin-top:8px}.soc a{height:56px}
+  .promo{display:block;margin-top:8px;padding:24px 16px 16px}.promo .btn{width:100%;margin-top:16px}
+  .foot{height:auto;margin-top:8px;padding:24px 16px;display:grid;grid-template-columns:112px 1fr;gap:24px 16px}
+  .foot>*{position:relative;inset:auto}
+  .foot__logo{grid-column:1/-1;width:147px}
+  .foot__d{position:absolute;inset:0}
+  .foot__c{font-size:20px;gap:12px}.foot__c>p{font-size:16px;line-height:1.5;margin:0}
+  .foot__s{gap:16px}.foot .hours{gap:4px;grid-template-columns:1fr}.foot .hours dt{width:46px}
+  .foot__l{grid-column:1/-1;grid-template-columns:1fr;gap:8px;font-size:14px}.foot__l a:first-of-type{order:-2}.foot__l a:last-of-type{order:-1}
+  .fd{display:none}.fd--laugh,.fd--haha{display:block;left:auto;right:24px}
+  .fd--laugh{top:18px;width:68px;transform:rotate(15deg)}.fd--haha{top:auto;bottom:62px;right:8px;width:80px}
+  .group{margin:-64px calc(-8px - 12vw) 0}
+  .group__b{top:49%}.group::after{background:linear-gradient(var(--bg) 10%,rgba(235,235,232,0))}
+
+  .mnav{display:block;position:fixed;inset:0;z-index:30;background:var(--bg);padding:8px;overflow:auto}
+  .mnav__p{position:relative;display:flex;flex-direction:column;min-height:calc(100svh - 16px);padding:88px 16px 16px;border-radius:var(--r-xl);color:#fff;overflow:hidden}
+  .mnav__p>*{position:relative}.mnav .ask__bg,.mnav .head{position:absolute;inset:0}.mnav .head{inset:0 0 auto}
+  .mnav nav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3.4svh,32px);font:700 clamp(40px,7svh,56px)/1 var(--head);text-transform:uppercase}
+  .mnav .btn{height:64px;margin-top:16px}
+  .lock{overflow:hidden}
+
+  .bar{position:fixed;z-index:20;inset:auto 0 0;display:flex;justify-content:center;gap:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -4px 24px rgba(34,34,34,.08)}
+  .bar a{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:59px;border-radius:16px;font:700 16px/1 var(--head);text-transform:uppercase;transition:background-color .2s}
+  .bar a.on{background:var(--yellow)}
+}
+/* невысокие телефоны: футер плотнее, чтобы под ним поместилось фото */
+@media (max-width:768px) and (max-height:800px){
+  .foot{padding:16px 16px 14px;gap:14px 16px}.foot__logo{width:118px}
+  .foot__c{font-size:18px;gap:6px}.foot .hours{gap:1px}.foot__c>p{font-size:14px}
+  .foot__l{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:12px;white-space:nowrap}
 }
 
-@font-face {
-  font-family: "Bebas Neue";
-  src: url("../fonts/BebasNeue-Bold.otf") format("opentype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: block;
-}
 
-:root {
-  /* Цвета (переменные Figma: Black, White, Yellow) */
-  --black: #222222;
-  --white: #ffffff;
-  --yellow: #fcbc17;
-  --red: #c81111;
-  --sand: #fef3c7;      /* подсветка выбранного диапазона дат */
-  --bg: #ebebe8;        /* фон страницы */
+/* ---------- Появление ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(32px)}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+@keyframes fade{from{opacity:0}}
+@keyframes ticket-in{from{opacity:0;translate:0 140px}}
+@keyframes day-in{from{opacity:0;transform:translateY(24px) scale(.9)}}
+@keyframes pulse{40%{transform:scale(1.35)}}
+.head__nav,.head__buy,.head .burger{animation:fade .6s backwards}
+.h1>span{animation:rise .8s var(--ease) .1s backwards}.h1>span:nth-child(2){animation-delay:.25s}.h1>span:nth-child(3){animation-delay:.4s}
+.face{animation:pop .5s var(--ease) calc(.55s + var(--i)*.08s) backwards}
+.first__sub{animation:fade .6s 1s backwards}
+.ticket{animation:ticket-in .9s var(--ease) calc(1.05s + var(--i)*.12s) backwards}
+.reveal{opacity:0;transform:translateY(48px);transition:opacity .7s,transform .8s var(--ease);transition-delay:var(--d,0s)}
+.reveal.in{opacity:1;transform:none}
+.dates.reveal{transform:none;transition:opacity .5s,top .45s var(--ease)}.faq .h2.reveal{transition:opacity .7s,transform .8s var(--ease),top .45s var(--ease)}
+.dates.in .day b,.dates.in .day small{animation:day-in .6s var(--ease) calc(var(--i)*35ms + .1s) backwards}
+.dates.in .day.pulse b{animation:pulse .45s var(--ease)}
 
-  /* Space — шкала отступов из Figma */
-  --space-4: 4px;
-  --space-8: 8px;
-  --space-16: 16px;
-  --space-24: 24px;
-  --space-32: 32px;
-  --space-40: 40px;
-  --space-48: 48px;
-  --space-80: 80px;
+/* ---------- Прелоадер: логотип собирается и садится в шапку ---------- */
+html.preloading,html.logo-fly{overflow:hidden}
+html.preloading *,html.preloading *::before,html.preloading *::after{animation-play-state:paused!important}
+html.preloading .first .head__logo,html.logo-fly .first .head__logo{visibility:hidden}
+/* нижняя панель видна сразу, но неактивна, пока идёт загрузка */
+html.preloading .bar{z-index:101;pointer-events:none}html.preloading .bar a{opacity:.3}html.preloading .bar a.on{background:rgba(34,34,34,.08)}
+.logo-fly .bar{z-index:101}.bar a{transition:background-color .3s,opacity .3s!important}
+.pre{display:none;position:fixed;inset:0;z-index:100;background:var(--bg)}
+.preloading .pre,.logo-fly .pre{display:block}
+.pre__b{position:absolute;inset:round(16*var(--u),1px) round(16*var(--u),1px) auto;height:var(--hh);background:var(--yellow);border-radius:var(--r-xl);transition:background-color .3s}
+.pre__l{position:absolute;left:50%;top:50%;width:calc(789*var(--u));max-width:none;margin:calc(-147*var(--u)) 0 0 calc(-394.5*var(--u));transform-origin:0 0}
+.logo-fly .pre{background:transparent;pointer-events:none}.logo-fly .pre__b{background:transparent}
+@media (max-width:768px){.pre__b{inset:8px 8px auto}.pre__l{width:280px;margin:-52px 0 0 -140px}}
 
-  /* Radius — шкала радиусов из Figma */
-  --radius-xs: 4px;
-  --radius-s: 8px;
-  --radius-m: 16px;
-  --radius-l: 24px;
-  --radius-xl: 32px;
-  --radius-full: 999px;
+/* ---------- Курсоры: микрофон, на кликабельном рука ---------- */
+html,html *{cursor:url(../assets/cursor.svg) 6 6,auto}
+html a[href],html a[href] *,html button,html button *,html summary,html summary *,html label:not(.field),html label:not(.field) *{cursor:url(../assets/cursor-hand.svg) 12 3,pointer}
+html .field input,html .field textarea{cursor:text}
+html button:disabled,html button:disabled *{cursor:url(../assets/cursor.svg) 6 6,default}
 
-  /* Шрифты */
-  --font-display: "NauryzRedKeds", "Nauryz Red Keds", "Bebas Neue", sans-serif;
-  --font-head: "Bebas Neue", "Oswald", Impact, sans-serif;
-  --font-text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
-}
+/* ---------- «Ха-ха» по клику ---------- */
+.laugh-w{position:fixed;left:0;top:0;z-index:99;pointer-events:none;user-select:none;white-space:nowrap;font:700 20px/1 "NauryzRedKeds",sans-serif;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;stroke-linejoin:round}
+::selection{background:var(--pale);color:var(--ink)}
 
-*, *::before, *::after { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; background: var(--bg); }
-/* Высота первого экрана: hero тянется на всю высоту окна, снизу всегда остаётся отступ 16 (как сверху и по бокам).
-   --vh (высота окна в единицах макета, с учётом zoom) считает js; на низких экранах hero не ниже 760.
-   --sh — сдвиг заголовка и лучей (держатся по центру), --sb — сдвиг подписи и билетов (прижаты к низу). Макет нарисован на 904. */
-html {
-  --hh: max(760px, calc(var(--vh, 1080px) - 32px));
-  --sh: calc((var(--hh) - 904px) / 2);
-  --sb: calc(var(--hh) - 904px);
-}
-/* пока не загрузились шрифты, страница скрыта: анимации стартуют уже с правильным текстом */
-.fonts-wait body > :not(.preloader) { display: none; }   /* прелоадер виден сразу, остальное — когда шрифты готовы */
-
-body {
-  margin: 0;
-  min-width: 1920px;   /* ширина макета; на 1280–1919 страницу сжимает zoom (js/main.js) */
-  zoom: var(--k, 1);
-  background: var(--bg);
-  color: var(--black);
-  font-family: var(--font-text);
-  font-weight: 500;
-  font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
-}
-
-a { color: inherit; text-decoration: none; }
-img { display: block; max-width: none; }
-h1, h2, h3, p { margin: 0; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-
-/* Bebas Neue в Figma даёт строку, равную кеглю */
-.t-head {
-  font-family: var(--font-head);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.01em;
-}
-
-/* ───────── Шапка ───────── */
-.header {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  z-index: 10;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;   /* меню строго по центру, независимо от ширины логотипа и кнопки */
-  align-items: end;
-  padding: 25px var(--space-48) var(--space-16);   /* низ строки на y=97, как в макете: меню и кнопка заканчиваются на 97, логотип на 100 */
-}
-.header__logo { width: 196px; height: 72px; justify-self: start; position: relative; top: 3px; }
-.header__logo img { width: 196px; height: 72px; }
-
-.nav { display: flex; align-items: center; }
-.nav__link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px var(--space-16) var(--space-4);
-  font-size: 28px;
-  white-space: nowrap;
-  transition: opacity .2s;
-}
-.nav__link:hover { opacity: .6; }
-
-.btn-buy {
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-8);
-  height: 56px;
-  padding: var(--space-4) var(--space-24);
-  background: var(--white);
-  border-radius: var(--radius-s);
-  font-size: 28px;
-  white-space: nowrap;
-  transition: background .2s, color .2s;
-}
-.btn-buy:hover { background: var(--black); color: var(--white); }   /* по ховеру: чёрная кнопка, белые текст и иконка */
-.btn-buy:hover .btn-buy__icon { filter: brightness(0) invert(1); }
-.btn-buy__text { padding-top: 6px; }
-.btn-buy__icon { width: 24px; height: 24px; transform: scaleX(-1); }
-
-/* «Смотреть всю афишу»: жёлтая кнопка на всю ширину под карточками */
-.btn-all {
-  display: flex; align-items: center; justify-content: center; gap: var(--space-8);
-  height: 72px; padding: var(--space-4) var(--space-24);
-  background: var(--yellow); border-radius: var(--radius-s);
-  font-size: 28px; white-space: nowrap;
-  transition: background .2s, color .2s;
-}
-.btn-all:hover { background: var(--black); color: var(--white); }
-.btn-all:hover .btn-all__icon { filter: brightness(0) invert(1); }
-.btn-all__text { padding-top: 6px; }
-.btn-all__icon { width: 24px; height: 24px; transition: transform .3s var(--ease-out), filter .2s; }
-.btn-all:hover .btn-all__icon { transform: translateY(-2px) rotate(-8deg); }
-.btn-all:active { transform: scale(.98); }
-
-/* ───────── Первый экран ───────── */
-.hero { position: relative; padding: var(--space-16) var(--space-16) var(--space-80); }
-
-.hero__container {
-  position: relative;
-  height: var(--hh);
-  overflow: hidden;
-  isolation: isolate;   /* overlay шума смешивается только внутри блока, не с фоном страницы */
-  background: var(--yellow);
-  border-radius: var(--radius-xl);
-}
-
-/* Лучи как свет сценических прожекторов: 32 луча (16 широких и 16 узких, шаг 22,5°) из точки (990; 377) макета.
-   Четыре слоя по 8 лучей. Каждый слой сам по себе: качается из стороны в сторону, меняет ширину и
-   разгорается/гаснет. Фазы разные, поэтому свет «переливается», а не мигает разом. */
-/* Лучи рисует js/main.js на маленьком canvas (1/6 размера) и растягивает на весь блок: края получаются мягкими без blur,
-   а кадр стоит копейки (раньше браузер на каждом кадре перерисовывал шесть градиентов на весь экран + blur, и лучи «дёргались»). */
-.hero__rays { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.hero__rays canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-
-.hero__title {
-  position: absolute;
-  top: calc(151px + var(--sh));
-  left: calc(50% + 0.5px);
-  transform: translateX(-50%);
-  width: 1579px;
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: 165px;
-  line-height: .9;
-  text-align: center;
-}
-.hero__line { display: flex; justify-content: center; align-items: baseline; white-space: nowrap; }
-/* Особые буквы: Bebas Neue — спокойный основной шрифт, а «в», «а», «М» набраны Nauryz (в макете 158–161 при 165) */
-.alt { font-family: var(--font-display); font-weight: 700; font-size: .96em; }
-.alt--m { font-size: .976em; }
-/* В макете первая и третья строки сдвинуты от центра (текст с пробелами), повторяем */
-.hero__line:nth-child(1) { position: relative; left: -9.5px; }
-.hero__line:nth-child(3) { position: relative; left: 15px; }
-.hero__line:nth-child(2) .alt { position: relative; top: -4px; }
-/* Фото и аватарки ставим по базовой линии текста, а не по рамке строки: у шрифта разные метрики на Windows и Mac (hhea ≠ win),
-   поэтому положение букв внутри строки отличается, а базовая линия и высота заглавных (1466/2048 em) — нет.
-   Центр букв = базовая линия − 41 px (при кегле 115): от −2 до 85 px над базовой линией (с учётом округлых О, Е). */
-.hero__line--photo { align-items: baseline; }
-
-.hero__avatars { display: flex; align-items: center; margin: -17px 12px 0 11px; position: relative; top: 5.5px; }   /* низ блока на базовой линии, +8,7 = центр 100 px на центре букв; margin −10 — чтобы аватарки не раздвигали строку */
-.avatar {
-  position: relative;
-  width: 106px;
-  height: 132px;
-  margin-right: -22px;
-  border-radius: var(--radius-full);   /* обводка 3px #fcb716 и круг уже внутри PNG */
-  overflow: hidden;
-}
-.avatar:last-child { margin-right: 0; }
-.avatar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--yellow); pointer-events: none; }   /* обводка 3px внутри, как в макете */
-.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
-
-.hero__commune {
-  width: 231px;
-  height: 99px;
-  display: flex;
-  position: relative;
-  top: -8.8px;                    /* низ фото на базовой линии: −8,8 = центр 99 px на центре букв, как в макете */
-  margin: 0 31px;
-  border-radius: var(--radius-m);
-  overflow: hidden;
-  background: rgba(34, 34, 34, .15);   /* пока нет фото */
-}
-.hero__commune img { width: 100%; height: 100%; object-fit: cover; }
-
-.hero__noise {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 1024px;
-  /* PNG из Figma 2x (1888×1024), прозрачность 15% уже внутри файла */
-  background: url("../assets/img/noise.png") left bottom / 1888px 1024px repeat-x;
-  mix-blend-mode: overlay;
-  pointer-events: none;
-}
-
-.hero__label {
-  position: absolute;
-  top: calc(690px + var(--sb));
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 28px;
-  white-space: nowrap;
-}
-
-/* Билеты */
-.ticket {
-  position: absolute;
-  top: calc(var(--top) + var(--sb));
-  left: calc(50% + var(--x));
-  width: var(--w);
-  height: var(--h);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform .25s ease;
-}
-.ticket:hover { transform: translateX(-50%) translateY(-6px); }
-.ticket__body { position: relative; flex: none; width: 414px; height: 240px; transform: rotate(var(--rot)); }
-.ticket__bg { position: absolute; inset: 0; width: 414px; height: 240px; overflow: visible; }
-.ticket__info {
-  position: absolute;
-  left: 50%;
-  top: 66px;                       /* центр верхней половины + 6px */
-  transform: translate(-50%, -50%);
-  width: 292px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.ticket__title { font-size: 48px; text-align: center; letter-spacing: -0.01em; white-space: nowrap; }
-
-.meta { display: flex; align-items: center; gap: var(--space-16); font-size: 16px; line-height: 1.25; white-space: nowrap; }
-.meta__date { display: flex; align-items: center; gap: var(--space-8); }
-.meta__day { opacity: .5; }
-.dot { flex: none; width: 6px; height: 6px; background: url("../assets/svg/dot.svg") center / 100% 100% no-repeat; }
-
-.ticket--1 { --x: -561.94px; --top: 740.41px; --w: 418.126px; --h: 247.189px; --rot: -1deg; }
-.ticket--4 { --x: 555.87px;  --top: 724px;    --w: 429.733px; --h: 268.295px; --rot: 4deg; }
-.ticket--3 { --x: 196.14px;  --top: 742px;    --w: 418.126px; --h: 247.189px; --rot: -1deg; }
-.ticket--2 { --x: -187.92px; --top: 749px;    --w: 425.993px; --h: 261.338px; --rot: 3deg; }
-
-/* ───────── Афиша ───────── */
-.afisha {
-  max-width: 1920px;   /* шире 1920 афиша остаётся как в макете, по центру */
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-24);   /* как в макете: 24 между блоками; у ленты дат ещё 16 своих отступов сверху и снизу */
-  padding: var(--space-80) var(--space-48);
-}
-.afisha__head { display: flex; flex-direction: column; align-items: center; gap: var(--space-24); }
-.afisha__title { font-family: var(--font-head); font-weight: 700; font-size: 83px; line-height: .9; text-align: center; }
-.afisha__title .alt { font-size: 72px; }
-.afisha__note { font-size: 28px; text-align: center; }
-.afisha__top { display: contents; }   /* обёртка не создаёт блок: лента дат липнет в пределах всей афиши, а не только шапки */
-
-/* Лента дат */
-/* Лента дат липкая: при прокрутке афиши остаётся сверху. Отступы 16 сверху и снизу, фон и скругление 24 — как в макете. */
-.dates {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  height: 120px;
-  margin: 0 -16px;      /* подложка шире на 16 с каждого бока, а числа остаются на линии карточек */
-  padding: 16px;
-  box-sizing: border-box;
-  background: var(--bg);
-  border-radius: var(--radius-l);
-  box-shadow: 0 -24px 0 var(--bg);   /* закрывает просвет над скруглёнными верхними углами, когда лента прилипла к краю окна */
-}
-.dates__track {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88px;
-  overflow-x: auto;
-  overflow-y: hidden;   /* иначе при появлении дат (они «вылетают» снизу) лента сама становится прокручиваемой по вертикали и перехватывает колесо мыши */
-  overscroll-behavior: auto;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  isolation: isolate;
-}
-.dates__track::-webkit-scrollbar { display: none; }
-.dates__week { flex: none; display: flex; align-items: center; gap: var(--space-16); }
-.dates__sep {
-  flex: none;
-  align-self: stretch;
-  width: 1px;
-  margin: 0 var(--space-16);
-  opacity: .3;
-  background: linear-gradient(to bottom, rgba(34,34,34,0), var(--black) 50%, rgba(34,34,34,0));
-}
-
-.day {
-  position: relative;
-  flex: none;
-  width: 70px;
-  padding: var(--space-16);
-  border-radius: var(--radius-m);
-  text-align: center;
-  color: var(--black);
-  transition: background .2s;
-}
-.day__num { display: block; font-size: 36px; }
-.day__wd  { display: block; font-size: 20px; opacity: .5; }
-.day--weekend { color: var(--red); }
-.day:hover:not(.is-start):not(.is-end):not(.is-range) { background: rgba(252, 188, 23, .25); }
-.day.is-start, .day.is-end { background: var(--yellow); color: var(--black); }
-.day.is-range::before {
-  content: "";
-  position: absolute;
-  inset: 0 -8px;
-  z-index: -1;
-  background: var(--sand);
-}
-/* между неделями стоит разделитель (отступы 16 + линия 1 + 16): полоса выбранного диапазона тянется через него, не обрывается */
-.dates__week > .day.is-range:last-child:not(.is-end)::before  { right: -16.5px; }
-.dates__week > .day.is-range:first-child:not(.is-start)::before { left: -16.5px; }
-.day.is-range.is-start::before { left: 0; border-radius: var(--radius-l) 0 0 var(--radius-l); }
-.day.is-range.is-end::before { right: 0; border-radius: 0 var(--radius-l) var(--radius-l) 0; }
-.day.is-start.is-end::before { display: none; }
-.day.is-start.is-end { color: var(--black); }
-
-.dates__fade {
-  position: absolute;
-  top: 50%;
-  right: calc(var(--space-48) + 16px);
-  width: 264px;
-  height: 88px;
-  transform: translateY(-50%);
-  background: linear-gradient(to left, var(--bg), rgba(235, 235, 232, 0));
-  pointer-events: none;
-}
-/* день, который лежит под кнопкой «вперёд», не реагирует на ховер: его подложка выглядывала из-за кнопки */
-.dates__fade::after { content: ""; position: absolute; top: 0; right: -48px; bottom: 0; width: 118px; pointer-events: auto; }
-.dates__next {
-  position: absolute;
-  top: 50%;
-  right: 16px;
-  width: 48px;
-  height: 68px;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--white);
-  border-radius: var(--radius-s);
-  transition: background .2s;
-}
-.dates__next:hover { background: #f4f4f2; }
-.dates__next img { width: 24px; height: 24px; }
-
-/* Карточки событий */
-/* 5 колонок на 1920; шире — добавляются колонки, карточки растягиваются */
-.events { display: grid; grid-template-columns: repeat(auto-fill, minmax(352px, 1fr)); gap: var(--space-16); align-items: stretch; }
-.event {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--white);
-  border-radius: var(--radius-l);
-}
-.event__poster { display: block; flex: none; width: 100%; aspect-ratio: 352 / 448; border-radius: var(--radius-l); overflow: hidden; background: #d9d9d9; }
-.event__poster img { width: 100%; height: 100%; object-fit: cover; color: transparent; }
-.event__body {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-8);
-  min-height: 170px;   /* как в макете: описание всегда 170, даже если название в одну строку */
-  padding: var(--space-32) var(--space-16) var(--space-24);
-}
-.event__title { font-size: 36px; }
-.event__title a { display: block; }
-.event__row { display: flex; align-items: center; gap: var(--space-16); }
-
-.badge {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 28px 5px 8px;
-  background: var(--bg);
-  border-radius: var(--radius-xs);
-  font-size: 20px;
-  white-space: nowrap;
-  transition: background .2s;
-}
-.badge:hover { background: #e0e0dc; }
-.badge::before, .badge::after {
-  content: "";
-  position: absolute;
-  right: 14px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--white);
-}
-.badge::before { top: -4px; }
-.badge::after { bottom: -4px; }
-.badge__perf {
-  position: absolute;
-  right: 15px;
-  top: 50%;
-  width: 2px;
-  height: 32px;
-  transform: translateY(-50%);
-  background: url("../assets/svg/perforation.svg") center / 100% 100% no-repeat;
-}
-/* ₽ нет в Bebas Neue: в макете он из запасного шрифта, мелкий и поднят к верху цифр */
-.badge__cur {
-  font-family: var(--font-text);
-  font-weight: 700;
-  font-size: 12px;
-  line-height: 0;
-  vertical-align: 6px;
-}
-.badge--narrow { width: 68px; padding: 9px 20px 5px 4px; }
-
-/* ───────── Анимация ───────── */
-:root { --ease-out: cubic-bezier(.22, 1, .36, 1); }
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(32px); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes pop {
-  from { opacity: 0; transform: scale(.4); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ticket-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(140px); }
-  to   { opacity: 1; transform: translateX(-50%); }
-}
-@keyframes rays-breathe {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.05); }
-}
-
-/* Первый экран: заголовок по строкам, аватарки «выскакивают», билеты выезжают снизу */
-/* шапка проявляется по частям: логотип в ней не гаснет, на него садится логотип из прелоадера */
-.header .nav, .header .btn-buy { animation: fade-in .6s ease both; }
-.hero__line      { animation: rise .8s var(--ease-out) backwards; }
-.hero__line:nth-child(1) { animation-delay: .1s; }
-.hero__line:nth-child(2) { animation-delay: .25s; }
-.hero__line:nth-child(3) { animation-delay: .4s; }
-.avatar          { animation: pop .5s var(--ease-out) backwards; }
-.avatar:nth-child(1) { animation-delay: .55s; }
-.avatar:nth-child(2) { animation-delay: .63s; }
-.avatar:nth-child(3) { animation-delay: .71s; }
-.avatar:nth-child(4) { animation-delay: .79s; }
-.avatar:nth-child(5) { animation-delay: .87s; }
-.avatar:nth-child(6) { animation-delay: .95s; }
-.hero__commune   { animation: pop .6s var(--ease-out) 1s backwards; }
-.hero__label     { animation: fade-in .6s ease 1.1s backwards; }
-.ticket          { animation: ticket-in .9s var(--ease-out) backwards; }
-.ticket--1       { animation-delay: 1.15s; }
-.ticket--2       { animation-delay: 1.27s; }
-.ticket--3       { animation-delay: 1.39s; }
-.ticket--4       { animation-delay: 1.51s; }
-
-/* Кнопки и ссылки */
-.btn-buy__icon   { transition: transform .3s var(--ease-out), filter .2s; }
-.btn-buy:hover .btn-buy__icon { transform: scaleX(-1) rotate(-12deg) translateX(-2px); }
-.btn-buy:active  { transform: scale(.97); }
-.nav__link       { position: relative; }
-.nav__link::after {
-  content: "";
-  position: absolute;
-  left: var(--space-16); right: var(--space-16); bottom: 0;
-  height: 2px;
-  background: var(--black);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .3s var(--ease-out);
-}
-.nav__link:hover::after { transform: scaleX(1); }
-.nav__link:hover { opacity: 1; }
-
-/* Билеты в hero: наклон при наведении */
-.ticket__body    { transition: transform .35s var(--ease-out); }
-.ticket:hover .ticket__body { transform: rotate(calc(var(--rot) * 0.4)) scale(1.03); }
-
-/* Афиша: появление при прокрутке и подъём карточки */
-.reveal          { opacity: 0; transform: translateY(64px); transition: opacity .7s ease, transform .8s var(--ease-out); transition-delay: var(--d, 0s); }
-.reveal.is-in    { opacity: 1; transform: none; }
-.event           { transition: transform .3s var(--ease-out), box-shadow .3s ease; }
-/* ховер карточки: размер и положение не меняются — афиша внутри чуть увеличивается, а ценник / «бронь» становится жёлтым */
-.event.reveal    { transition: opacity .7s ease, transform .8s var(--ease-out), box-shadow .3s ease; transition-delay: var(--d, 0s), var(--d, 0s), 0s; }
-.event__poster img { transition: transform .6s var(--ease-out); }
-.event:not(.event--soldout):hover .event__poster img { transform: scale(1.05); }
-.event:not(.event--soldout):hover .badge { background: var(--yellow); }
-
-/* «Мест нет»: как в макете — афиша чёрно-белая, всё описание на 30%, ховера и ссылок нет */
-.event--soldout .event__poster img { filter: grayscale(1); }
-/* Приглушаем только название, дату и время; плашка «мест нет» остаётся непрозрачной */
-.event--soldout .event__title,
-.event--soldout .meta,
-.event--soldout .event__row > .dot { opacity: .3; }
-.event--soldout .badge:hover { background: var(--bg); }
-.event--soldout { cursor: default; }
-.day.is-start, .day.is-end { transition: none; }   /* жёлтая заливка сразу, без бледного промежуточного состояния */
-
-/* лента дат: дни «проезжают» каскадом, выбранная цифра пульсирует */
-@keyframes day-in { from { opacity: 0; transform: translateY(24px) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes pulse  { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
-/* Анимируем содержимое дня, а не сам .day: иначе .day становится отдельным слоем и песочная
-   подложка диапазона ложится поверх жёлтой заливки крайних дней (баг при первом открытии). */
-.dates.reveal    { opacity: 0; transform: none; transition: opacity .5s ease; }
-.dates.reveal.is-in { opacity: 1; }
-.dates.reveal.is-in .day > * { animation: day-in .6s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 35ms + .1s); }
-/* у дня недели своя прозрачность 50%: анимация должна приходить именно к ней, иначе в конце будет скачок */
-@keyframes day-in-wd { from { opacity: 0; transform: translateY(24px) scale(.9); } to { opacity: .5; transform: none; } }
-.dates.reveal.is-in .day .day__wd { animation-name: day-in-wd; }
-.dates.reveal.is-in .day.pulse .day__num { animation: pulse .45s var(--ease-out); animation-delay: 0s; }
-.dates__next img { transition: transform .3s var(--ease-out); }
-.dates__next:hover img { transform: translateX(4px); }
-@keyframes nudge { 0%, 70%, 100% { transform: translateX(0); } 80% { transform: translateX(5px); } 90% { transform: translateX(0); } }
-.dates__next img { animation: nudge 3.5s ease-in-out 2s infinite; }
-.dates__next:hover img { animation: none; }
-
-/* заголовок афиши: лёгкий масштаб */
-@keyframes title-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
-.afisha__head.reveal.is-in .afisha__title { animation: title-in .9s var(--ease-out) backwards; }
-.afisha__head.reveal.is-in .afisha__note  { animation: rise .8s var(--ease-out) .2s backwards; }
-
-@media (prefers-reduced-motion: reduce) {
-  .hero__rays { --r: 1800px !important; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .reveal { opacity: 1; transform: none; }
-}
-
-/* ───────── Курсоры ─────────
-   Микрофон и рука — 36×36.
-   Стоит в конце файла, чтобы перебить cursor:pointer у кнопок. */
-html, html * {
-  cursor: url("../assets/svg/cursor.svg") 6 6, auto;
-}
-
-/* На кликабельном — рука (кончик указательного пальца 12 3); идёт после текста, поэтому перебивает его */
-html a, html a *,
-html button, html button *,
-html [role="button"], html [role="button"] *,
-html .day, html .day * {
-  cursor: url("../assets/svg/cursor-hand.svg") 12 3, pointer;
-}
-
-/* ───────── «Ха-ха» из-под микрофона при клике ─────────
-   Слова создаёт js/main.js и кладёт в <html>, а не в <body>: у body стоит zoom для адаптива. */
-.laugh {
-  position: fixed; left: 0; top: 0; z-index: 9999;
-  pointer-events: none; user-select: none; white-space: nowrap;
-  font-family: var(--font-display); font-weight: 700; line-height: 1;
-  color: var(--white);
-  -webkit-text-stroke: 4px var(--black); paint-order: stroke fill;
-  stroke-linejoin: round;
-  will-change: transform, opacity;
-}
-
-/* ───────── Выделение текста ───────── */
-::selection { background: #FEF3C7; color: var(--black); }
-::-moz-selection { background: #FEF3C7; color: var(--black); }
-
-/* ───────── Прелоадер ─────────
-   Жёлтый «первый экран» с логотипом, который собирается из частей (assets/svg/preloader-logo.svg, анимация внутри файла).
-   Геометрия повторяет hero: отступ 16, высота --hh, радиус 32 — поэтому при уходе он незаметно превращается в настоящий hero. */
-html { scrollbar-gutter: stable; }                       /* ширина страницы не прыгает, когда прелоадер снимает блокировку прокрутки */
-html.preloading, html.logo-fly { overflow: hidden; }
-.preloader { position: fixed; inset: 0; z-index: 10000; background: var(--bg); }
-.preloader__box {
-  position: absolute; left: var(--space-16); right: var(--space-16); top: var(--space-16);
-  height: var(--hh); background: var(--yellow); border-radius: var(--radius-xl);
-}
-.preloader__logo {
-  position: absolute; left: calc(50% + .5px); top: calc(var(--hh) / 2 - 30.5px); width: 813px; height: auto;
-  margin: -163px 0 0 -406.5px;          /* центр по размеру 813×326; transform свободен для полёта в шапку */
-  transform-origin: 12px 16px;          /* левый верхний угол самого логотипа */
-}
-/* пока прелоадер на экране, анимации страницы стоят на первом кадре и стартуют в момент ухода */
-html.preloading *, html.preloading *::before, html.preloading *::after { animation-play-state: paused !important; }
-
-/* уход: фон и жёлтая плашка тают, а логотип летит в шапку (полёт делает скрипт) */
-.is-leaving .preloader { pointer-events: none; background: transparent; }      /* фон страницы под ним такой же — убираем сразу */
-.is-leaving .preloader__box { animation: pre-box .3s ease forwards; }              /* тает только жёлтая заливка — логотип внутри остаётся непрозрачным до посадки */
-@keyframes pre-box { to { background-color: transparent; } }
-/* настоящий логотип в шапке ждёт, пока на него сядет логотип из прелоадера */
-html.preloading .header__logo, html.logo-fly .header__logo { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .is-leaving .preloader, .is-leaving .preloader__box { animation: none !important; opacity: 0; } }
-
-/* ═════════════════════════ Мобильная версия (до 767px) ═════════════════════════
-   Макет «Стендап / Frame 51», ширина 360. Отступы кратны 8, на ПК ничего не меняется.
-   Стоит в самом конце файла: перебивает и прелоадер, и курсоры. */
-.burger { display: none; }
-.m-br { display: none; }
-
-@media (max-width: 767px) {
-  /* Высота первого экрана: по макету 780 (растёт с --tk), но не ниже высоты экрана минус отступы.
-     Лишнее место делим как на ПК: заголовок и лучи по центру (--sh), подпись и билеты прижаты к низу (--sb). */
-  html {
-    --tk: 1;   /* размер билетов: ширина экрана / 360, но так, чтобы билеты всегда доставали до боков плашки (js/main.js) */
-    --tkv: 1;  /* вертикальный шаг рядов билетов (сжимается на невысоких экранах) */
-    --tt: 1;   /* то же, но не меньше 1: по нему растут заголовок и картинки первого экрана */
-    --base: calc(780px + 516px * (var(--tt) - 1));   /* 516 = 386 (высота заголовка) + 130 (билеты) */
-    --hh: max(var(--base), calc(100svh - 16px));
-    --sh: calc((var(--hh) - var(--base)) / 2);
-    --sb: calc(var(--hh) - var(--base));
-    scrollbar-gutter: auto;
-  }
-  body { min-width: 0; zoom: 1 !important; }
-
-  /* Шапка: логотип 147×54 и бургер 72×56 */
-  .header { display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 24px 0; }
-  .header__logo { width: 147px; height: 54px; top: 0; }
-  .header__logo img { width: 147px; height: 54px; }
-  .nav, .btn-buy { display: none; }
-  .burger {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    width: 64px; height: 44px; margin-top: 4px;   /* по макету: 64×44, без заливки, белая рамка 1px */
-    background: transparent; border: 1px solid #fff; border-radius: var(--radius-s);
-  }
-  .burger i { display: block; width: 24px; height: 2px; border-radius: 1px; background: #fff; position: relative; z-index: 1; }
-  /* Стекло рисует WebGL (js/main.js): подложка и рамка уходят в шейдер */
-  .burger { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent; cursor: pointer; }
-  .burger__glass { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); border-radius: inherit; pointer-events: none; }
-  .burger.has-gl { background: transparent; border-color: transparent; }
-
-  /* Первый экран: отступ 8, плашка 344×780, радиус 32 */
-  .hero { padding: var(--space-8) var(--space-8) 48px; }
-  .hero__container { height: var(--hh); }
-  .hero__noise { height: 100%; background-position: left top; }
-
-  .hero__title { top: calc(136px + var(--sh)); left: 0; width: 100%; transform: none; font-size: calc(66px * var(--tt)); }
-  .hero__line { display: block; text-align: center; white-space: normal; }
-  .hero__line:nth-child(1), .hero__line:nth-child(3) { left: 0; }
-  .m-br { display: block; }
-  .alt { font-size: .955em; }
-  .hero__line:nth-child(2) { display: flex; justify-content: center; align-items: baseline; white-space: nowrap; }
-  .hero__line:nth-child(2) .alt { font-size: .924em; top: 0; }
-  .alt--m { font-size: .985em; }
-
-  /* Аватар один, 58×58: комики меняются по таймеру (js/main.js) */
-  .hero__avatars { width: calc(58px * var(--tt)); height: calc(58px * var(--tt)); margin: calc(-8px * var(--tt)) calc(1px * var(--tt)) 0; top: calc(6px * var(--tt)); flex: none; }
-  .avatar { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; transform: scale(.6); animation: none;
-            transition: opacity .35s ease, transform .45s var(--ease-out); }
-  .avatar.is-on { opacity: 1; transform: none; }
-
-  .hero__commune { display: block; width: calc(169px * var(--tt)); height: calc(73px * var(--tt)); margin: calc(4px * var(--tt)) auto calc(8px * var(--tt)); top: 0; border-radius: calc(16px * var(--tt)); }
-
-  .hero__label { top: calc(193px + 386px * var(--tt) + var(--sb)); font-size: 5.5556vw; }   /* подпись растёт строго с шириной экрана: 20px на 360 = 5,5556% ширины */
-
-  /* Билеты — те же, что на ПК, в половину размера; текст в билете 24 / 10 как в макете */
-  /* --tk = ширина экрана / 360 (выставляет js/main.js): билеты растут вместе со страницей */
-  .ticket { top: calc(242px + 386px * var(--tt) + (var(--top) - 628px) * var(--tkv) + var(--sb)); left: calc(50% + var(--x) * var(--tk)); width: calc(var(--w) * var(--tk)); height: calc(var(--h) * var(--tk)); }
-  .ticket:hover { transform: translateX(-50%); }
-  .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
-  .ticket:hover .ticket__body { transform: scale(calc(.5 * var(--tk))) rotate(var(--rot)); }
-  .ticket .meta { font-size: 20px; }
-  .ticket--1 { --x: -89.47px; --top: 628px;   --w: 209.063px; --h: 123.594px; --rot: -1deg; }
-  .ticket--2 { --x: 94.78px;  --top: 623px;   --w: 212.997px; --h: 130.669px; --rot: 3deg; }
-  .ticket--3 { --x: -78.47px; --top: 701px;   --w: 209.063px; --h: 123.594px; --rot: -1deg; }
-  .ticket--4 { --x: 93.8px;   --top: 696px;   --w: 214.867px; --h: 134.147px; --rot: 4deg; }
-  /* порядок слоёв как в макете: нижние ряды поверх верхних */
-  .ticket--1 { z-index: 1; } .ticket--2 { z-index: 2; } .ticket--3 { z-index: 3; } .ticket--4 { z-index: 4; }
-  /* выезжают сначала нижние билеты, потом верхние */
-  .ticket--3 { animation-delay: 1.15s; } .ticket--4 { animation-delay: 1.27s; } .ticket--1 { animation-delay: 1.39s; } .ticket--2 { animation-delay: 1.51s; }
-
-  /* Афиша */
-  .afisha { padding: 64px var(--space-16); gap: var(--space-24); }
-  .afisha__head { gap: var(--space-16); }
-  .afisha__title { font-size: 53px; }
-  .afisha__title .alt { font-size: 47px; }
-  .afisha__note { font-size: 20px; line-height: 1.1; }
-
-  /* Лента дат: липкая, дни 50×69 без зазоров (радиус 8, отступы 10 / 8), как на ПК выбираются день или диапазон */
-  .dates { height: 85px; padding: var(--space-8) var(--space-16); margin: 0 -16px; }
-  .dates__track { height: 69px; justify-content: flex-start; }
-  .day { width: 50px; padding: 10px var(--space-8); border-radius: var(--radius-s); }
-  .day.is-range.is-start::before { border-radius: var(--radius-s) 0 0 var(--radius-s); }
-  .day.is-range.is-end::before { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
-  .dates__week { gap: 0; }
-  .dates__sep { margin: 0; }
-  .day__num { font-size: 32px; }
-  .day__wd { font-size: 17px; }
-  .day.is-range::before { inset: 0; }
-  .dates__week > .day.is-range:last-child:not(.is-end)::before { right: -1px; }
-  .dates__week > .day.is-range:first-child:not(.is-start)::before { left: -1px; }
-  .dates__fade { right: var(--space-16); width: 42px; height: 85px; }
-  .dates__next { display: none; }
-  .dates__fade::after { display: none; }   /* защитная зона под стрелкой нужна только на ПК и расширяла страницу вправо */
-
-  /* Карточки: одна колонка, 5 штук. По макету «Карточка события 3»: афиша 328×410 (4:5), описание 106 = отступы 24/16/16/16, название 24px в одну строку, gap 8 */
-  .events { grid-template-columns: 1fr; gap: var(--space-16); }
-  .event:nth-child(n+6) { display: none; }
-  .event__poster { aspect-ratio: 328 / 410; }
-  .event__body { min-height: 106px; justify-content: flex-start; gap: var(--space-8); padding: var(--space-24) var(--space-16) var(--space-16); }
-  .event__title { font-size: 24px; letter-spacing: -.01em; }
-  .btn-all { height: 64px; }
-
-  /* Прелоадер под размер плашки */
-  .preloader__box { left: var(--space-8); right: var(--space-8); top: var(--space-8); height: var(--hh); }
-  .preloader__logo { top: calc(var(--hh) / 2 - 11px); width: 300px; margin: -60px 0 0 -150px; transform-origin: 4.4px 5.9px; }
-}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}

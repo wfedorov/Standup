@@ -1,503 +1,579 @@
-/* Мобильная версия: масштаб первого экрана.
-   tt растёт с шириной (≥1), но не больше, чем позволяет высота экрана: плашка 264 + 516·tt всегда укладывается в экран (100svh − 16),
-   поэтому на невысоких телефонах она заканчивается ровно у нижнего края, а заголовок, картинки и билеты уменьшаются.
-   tk — масштаб билетов (по ширине, и так же уменьшается при нехватке высоты). */
-let __svhProbe;
-function phoneScale() {
-  const root = document.documentElement;
-  const w = root.clientWidth;
-  if (!__svhProbe) {
-    __svhProbe = document.createElement('div');
-    __svhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
-    root.appendChild(__svhProbe);
-  }
-  const vh = __svhProbe.offsetHeight || innerHeight;
-  const ttw = Math.max(1, w / 360), tkw = Math.max(.75, w / 360);
-  const tth = (vh - 16 - 264) / 516;
-  const tt = Math.max(.5, Math.min(ttw, tth));
-  const tkv = tkw * tt / ttw;                       // вертикальный шаг рядов билетов: сжимается вместе с высотой экрана
-  const tk = Math.min(tkw, Math.max(tkv, (w - 8) / 366));   // размер билетов: не меньше, чем нужно, чтобы доставать до боков плашки (с запасом 4 px)
-  return { tt, tk, tkv };
-}
-
-// При обновлении всегда начинаем с первого экрана (браузер иначе восстанавливает прокрутку)
 (() => {
-  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
-  const top = () => window.scrollTo(0, 0);
-  top();
-  window.addEventListener('load', top);
-  window.addEventListener('pageshow', top);   // возврат «назад» из кэша тоже
-  window.addEventListener('pagehide', top);   // сбросить до ухода, чтобы браузер запомнил верх
-})();
-
-// Афиша: выбор даты или диапазона дат и прокрутка ленты
-(() => {
-  const root = document.querySelector('[data-dates]');
-  if (!root) return;
-
-  const track = root.querySelector('[data-dates-track]');
-  const days = [...root.querySelectorAll('.day')];
-  const phone = matchMedia('(max-width: 767px)').matches;
-  let start = 0;                 // 30 ноября выбрано по умолчанию, как в макете
-  let end = phone ? 0 : 3;       // на ПК диапазон 30 ноября — 3 декабря, на телефоне один день
-
-  function render() {
-    days.forEach((el, i) => {
-      const inRange = i >= start && i <= end;
-      el.classList.toggle('is-range', inRange);
-      el.classList.toggle('is-start', i === start);
-      el.classList.toggle('is-end', i === end);
-      el.setAttribute('aria-pressed', String(inRange));
-    });
-    root.dispatchEvent(new CustomEvent('afisha:datechange', {
-      bubbles: true,
-      detail: { start: days[start].dataset.index, end: days[end].dataset.index },
-    }));
-  }
-
-  days.forEach((el, i) => {
-    el.addEventListener('click', () => {
-      const single = start === end;
-      if (single) {
-        // второй клик задаёт конец диапазона
-        if (i < start) { end = start; start = i; } else { end = i; }
-      } else {
-        // новый выбор начинается с одной даты
-        start = end = i;
-      }
-      render();
-    });
-  });
-
-  const next = root.querySelector('[data-dates-next]');
-  if (next) {
-    next.addEventListener('click', () => {
-      track.scrollBy({ left: track.clientWidth * 0.5, behavior: 'smooth' });
-    });
-  }
-
-  render();
-})();
-
-// Адаптивность для ПК: макет нарисован на 1920.
-// 1280–1919 — пропорционально сжимаем всю страницу (zoom), шире 1920 — оставляем 1:1,
-// hero центрируется, афиша добавляет колонки.
-(() => {
-  const MIN = 1280, BASE = 1920;
-  const root = document.documentElement;
-  function fit() {
-    const k = Math.min(1, Math.max(MIN, root.clientWidth) / BASE);
-    root.style.setProperty('--k', k.toFixed(4));
-    root.style.setProperty('--vh', (root.clientHeight / k).toFixed(1) + 'px');   // высота окна в единицах макета
-  }
-  fit();
-  window.addEventListener('resize', fit);
-})();
-
-// Анимация афиши: заголовок, лента дат и карточки появляются каждый раз, когда блок попадает в экран
-(() => {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  const head = document.querySelector('.afisha__head');
-  const dates = document.querySelector('.dates');
-  const cards = [...document.querySelectorAll('.event')];
-  const items = [head, dates, ...cards].filter(Boolean);
-
-  document.querySelectorAll('.day').forEach((d, i) => d.style.setProperty('--i', i));
-  cards.forEach((el, i) => el.style.setProperty('--d', `${0.15 + (i % 5) * 0.12 + Math.floor(i / 5) * 0.2}s`));   // по колонкам, второй ряд чуть позже
-  items.forEach((el) => el.classList.add('reveal'));
-
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting && e.intersectionRatio > 0.01) e.target.classList.add('is-in');  // хватает и узкой полоски
-      else if (!e.isIntersecting) e.target.classList.remove('is-in');                      // вышел из экрана — сыграем снова
-    });
-  }, { threshold: [0, 0.01] });
-  items.forEach((el) => io.observe(el));
-
-  // «пульс» цифры при выборе даты
-  document.querySelectorAll('.day').forEach((d) => d.addEventListener('click', () => {
-    d.classList.remove('pulse'); void d.offsetWidth; d.classList.add('pulse');
-  }));
-})();
-
-// (5) «Ха-ха» веером над микрофоном при клике (веер вверх, как искры на kolibri.studio)
-(function () {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var WORDS = ['ха-ха', 'хо-хо', 'хе-хе', 'хи-хи'];
-  var FAN = [-72, 0, 72];            // градусы от «вверх»
-  var alive = 0;
-  var rnd = function (a, b) { return a + Math.random() * (b - a); };
-
-  function burst(x, y) {
-    if (alive > 16) return;
-    var pool = WORDS.slice().sort(function () { return Math.random() - 0.5; });   // каждый раз три разных из четырёх
-    for (var i = 0; i < FAN.length; i++) {
-      var deg = FAN[i] + rnd(-5, 5), a = deg * Math.PI / 180;
-      var d = rnd(52, 58);
-      var el = document.createElement('span');
-      el.className = 'laugh';
-      el.textContent = pool[i];
-      el.style.fontSize = Math.round(rnd(15, 23)) + 'px';
-      document.documentElement.appendChild(el);
-      alive++;
-      var at = function (r, sc, rot) {
-        return 'translate(' + (x + Math.sin(a) * r) + 'px,' + (y - Math.cos(a) * r) + 'px) translate(-50%,-50%) rotate(' + rot + 'deg) scale(' + sc + ')';
-      };
-      var tilt = deg * 0.3;
-      var anim = el.animate([
-        { transform: at(8, 0.5, 0),            opacity: 0, easing: 'cubic-bezier(.2,.8,.3,1)' },
-        { transform: at(d, 1, tilt),           opacity: 1, offset: 0.35, easing: 'linear' },
-        { transform: at(d + 3, 1, tilt),       opacity: 1, offset: 0.65, easing: 'ease-in' },
-        { transform: at(d + 9, 0.9, tilt),     opacity: 0 }
-      ], { duration: Math.round(rnd(800, 920)), easing: 'linear', fill: 'forwards' });
-      anim.onfinish = (function (node) { return function () { node.remove(); alive--; }; })(el);
-    }
-  }
-
-  // Касание (телефон): смех только по настоящему тапу. Палец, который начал прокрутку, смеха не вызывает:
-  // тап считаем по pointerup, если палец почти не сдвинулся, касание короткое и страница только что не ехала (инерция).
-  var tap = null, lastScroll = 0;
-  addEventListener('scroll', function () { lastScroll = Date.now(); }, { passive: true });
-  function inert(el) { return el.closest && el.closest('button, [role="button"], input, select, textarea, label'); }
-  document.addEventListener('pointerup', function (e) {
-    var t = tap; tap = null;
-    if (!t || e.pointerId !== t.id) return;
-    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10 || Date.now() - t.at > 600) return;
-    if (document.documentElement.classList.contains('preloading') || inert(e.target)) return;
-    burst(e.clientX, e.clientY);
-  });
-  document.addEventListener('pointercancel', function () { tap = null; });   // браузер забрал жест под прокрутку
-
-  document.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'touch' || e.pointerType === 'pen') {
-      tap = Date.now() - lastScroll < 150 ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, at: Date.now() };
-      return;
-    }
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (document.documentElement.classList.contains('preloading')) return;   // на прелоадере смеха нет
-    // смех только там, где клик не остаётся на странице: пустые места и ссылки (сайт многостраничный, ссылки ведут на другие страницы).
-    // Не показываем на кнопках (даты, стрелки слайдера и т. п.) и полях ввода — там клик меняет состояние на месте.
-    if (e.target.closest && e.target.closest('button, [role="button"], input, select, textarea, label')) return;
-    burst(e.clientX, e.clientY);
-  });
-})();
-
-// Лучи света в hero. 64 луча в шести слоях; у каждого слоя своё качание, «дыхание» ширины и свечение (как в макете).
-// Рисуем на canvas в 1/6 размера и растягиваем CSS-ом: края мягкие без blur, кадр лёгкий — лучи идут плавно.
-(() => {
-  const box = document.querySelector('.hero__rays');
-  if (!box) return;
-  const cv = document.createElement('canvas');
-  box.appendChild(cv);
-  const ctx = cv.getContext('2d');
-  if (!ctx) return;
-  const root = document.documentElement;
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const S = 1 / 6, ALPHA = 0.12, DEG = Math.PI / 180;
 
-  // p — шаг между лучами (°), from — угол первого луча, w0/w1 — ширина луча (°), s — размах качания (°),
-  // dur — период дыхания (с, качание в 1,4 раза медленнее), glow — период свечения (с), gd — сдвиг фазы свечения (с)
-  const LAYERS = [
-    { p: 45,   from: 0.8,   w0: 4,    w1: 10.4, s: 3.5,  dur: 3.33, glow: 3,    gd: 0 },
-    { p: 45,   from: 23.3,  w0: 10.4, w1: 4,    s: -3.5, dur: 3.33, glow: 3,    gd: -1.5 },
-    { p: 45,   from: 11.5,  w0: 1.5,  w1: 5.1,  s: -4,   dur: 4.33, glow: 4,    gd: -0.67 },
-    { p: 45,   from: 34,    w0: 5.1,  w1: 1.5,  s: 4,    dur: 4.33, glow: 4,    gd: -2.67 },
-    { p: 22.5, from: 6.15,  w0: 1.5,  w1: 4.8,  s: 3,    dur: 3.67, glow: 3.33, gd: -1 },
-    { p: 22.5, from: 17.4,  w0: 4.8,  w1: 1.5,  s: -3,   dur: 3.67, glow: 3.33, gd: -2.33 },
-  ];
 
-  // cubic-bezier как в CSS
-  function bezier(x1, y1, x2, y2) {
-    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
-    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
-    const X = (t) => ((ax * t + bx) * t + cx) * t, Y = (t) => ((ay * t + by) * t + cy) * t;
-    return (x) => {
-      if (x <= 0) return 0;
-      if (x >= 1) return 1;
-      let lo = 0, hi = 1, t = x;
-      for (let i = 0; i < 24; i++) { const v = X(t); if (Math.abs(v - x) < 1e-5) break; if (v < x) lo = t; else hi = t; t = (lo + hi) / 2; }
-      return Y(t);
-    };
-  }
-  const easeIO = bezier(0.42, 0, 0.58, 1);         // ease-in-out
-  const easeIntro = bezier(0.3, 0.45, 0.4, 1);     // вспышка при загрузке
+  /* Куда отправлять заявки. Пока адрес пустой, форма только показывает ответ «Заявка у нас» */
+  const FORM_URL = '';
 
-  // значение «туда-обратно» (animation-direction: alternate) от a до b
-  function alt(t, dur, a, b) {
-    const ph = t / dur, c = Math.floor(ph);
-    let f = ph - c;
-    if (c % 2) f = 1 - f;
-    return a + (b - a) * easeIO(f);
+  /* ---------- Даты и фильтр афиши ---------- */
+  const dates = $('.dates'), row = $('.dates__row'), shows = $$('.show'), grid = $('.shows'), none = $('.shows__none');
+  const iso = d => d.toISOString().slice(0, 10);
+  const start = new Date(dates.dataset.from + 'T00:00:00Z');
+  const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  for (let i = 0; i < +dates.dataset.days; i++) {
+    const d = new Date(start); d.setUTCDate(d.getUTCDate() + i);
+    const b = document.createElement('button'), w = d.getUTCDay();
+    b.type = 'button'; b.dataset.d = iso(d);
+    b.className = 'day' + (w % 6 === 0 ? ' we' : '') + (w === 1 ? ' mon' : '');
+    b.setAttribute('aria-label', `${d.getUTCDate()} ${months[d.getUTCMonth()]}, ${wd[w]}`);
+    b.style.setProperty('--i', i);
+    b.innerHTML = `<span><b>${d.getUTCDate()}</b><small>${wd[w]}</small></span>`;
+    row.append(b);
   }
-
-  let W = 0, H = 0, ox = 0, oy = 0, R = 0;
-  function resize() {
-    W = box.offsetWidth; H = box.offsetHeight;
-    if (!W || !H) return;
-    cv.width = Math.ceil(W * S); cv.height = Math.ceil(H * S);
-    const phone = W < 500;                          // мобильная плашка 344 px: лучи из центра заголовка
-    ox = W * (phone ? 0.5 : 0.5243) * S;
-    // на телефоне плашка выше макета (780 + рост билетов) на лишнюю высоту экрана: центр лучей сдвигается на её половину
-    const tt = phone ? phoneScale().tt : 1;
-    const base = 780 + 516 * (tt - 1);
-    oy = (phone ? 136 + 262 * tt + Math.max(0, H - base) / 2 : 377 + (H - 904) / 2) * S;   // центр лучей держится по центру заголовка
-    R = Math.hypot(Math.max(ox, cv.width - ox), Math.max(oy, cv.height - oy)) * 1.15;
-    draw(last);
-  }
-
-  let t0 = 0, last = 0;
-  function draw(now) {
-    last = now;
-    if (!cv.width) return;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    if (!root.classList.contains('is-loaded') && !reduce) return;
-    if (!t0) t0 = now;
-    const t = reduce ? 0 : (now - t0) / 1000;
-    const grow = reduce ? 1 : easeIntro((t - 0.08) / 3);
-    const shoot = reduce ? 1800 : 1800 * easeIntro(t / 3.2);
-    if (shoot <= 0.5) return;
-    for (const L of LAYERS) {
-      const w = (reduce ? L.w0 : alt(t, L.dur, L.w0, L.w1)) * grow;
-      if (w <= 0.001) continue;
-      const sway = reduce ? 0 : alt(t, L.dur * 1.4, -L.s, L.s);
-      const op = reduce ? 0.8 : alt(t - L.gd, L.glow, 0.6, 1);
-      ctx.fillStyle = 'rgba(255,255,255,' + (ALPHA * op).toFixed(4) + ')';
-      ctx.beginPath();
-      const hw = w / 2 * DEG;
-      for (let a = L.from + sway; a < 360 + L.from + sway - 0.01; a += L.p) {
-        const r = a * DEG, a1 = r - hw, a2 = r + hw;
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(ox + R * Math.sin(a1), oy - R * Math.cos(a1));
-        ctx.lineTo(ox + R * Math.sin(a2), oy - R * Math.cos(a2));
-        ctx.closePath();
-      }
-      ctx.fill();
-    }
-    // лучи «выстреливают» из центра: круг-маска растёт от 0 до 1800 (мягкий край 240)
-    const outer = shoot * S, inner = Math.max(0, shoot - 240) * S;
-    if (outer < R) {
-      const g = ctx.createRadialGradient(ox, oy, inner, ox, oy, outer);
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalCompositeOperation = 'destination-in';
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, cv.width, cv.height);
-    }
-  }
-
-  let running = false, visible = true;
-  function frame(now) {
-    if (!running) return;
-    draw(now);
-    requestAnimationFrame(frame);
-  }
-  function setRunning(on) {
-    if (reduce) return;
-    if (on && !running) { running = true; requestAnimationFrame(frame); }
-    else if (!on) running = false;
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver((e) => { visible = e[0].isIntersecting; setRunning(visible); }).observe(box);
-  }
-  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(box); else window.addEventListener('resize', resize);
-  resize();
-  if (reduce) { root.classList.contains('is-loaded') ? draw(0) : new MutationObserver(() => draw(0)).observe(root, { attributes: true, attributeFilter: ['class'] }); }
-  else setRunning(true);
-})();
-
-// Мобильная версия: в строке «Воронежа» один аватар, комики меняются по таймеру
-(() => {
-  const list = [...document.querySelectorAll('.hero__avatars .avatar')];
-  if (list.length < 2) return;
-  const mq = matchMedia('(max-width: 767px)');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const EVERY = 2500;   // мс на одного комика: успеваешь рассмотреть лицо, и смена не раздражает
-  let i = 0, timer = null;
-  const show = (n) => list.forEach((el, k) => el.classList.toggle('is-on', k === n));
-  function sync() {
-    clearInterval(timer);
-    if (!mq.matches) { list.forEach((el) => el.classList.remove('is-on')); return; }
-    show(i);
-    if (!reduce) timer = setInterval(() => { i = (i + 1) % list.length; show(i); }, EVERY);
-  }
-  (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync));
-  sync();
-})();
-
-/* Мобильная версия: --tk = ширина экрана / 360, по ней растут билеты на первом экране */
-(() => {
-  const root = document.documentElement;
-  const mq = matchMedia('(max-width: 767px)');
-  const set = () => {
-    if (!mq.matches) { root.style.removeProperty('--tk'); root.style.removeProperty('--tkv'); root.style.removeProperty('--tt'); return; }
-    const k = phoneScale();
-    root.style.setProperty('--tk', k.tk.toFixed(4));
-    root.style.setProperty('--tkv', k.tkv.toFixed(4));
-    root.style.setProperty('--tt', k.tt.toFixed(4));
+  const days = $$('.day');
+  /* Сначала дата не выбрана и показаны два ряда ближайших шоу. Клик по дню выбирает день, клик по второму дню собирает период */
+  const ROWS = 2, desk = matchMedia('(min-width:769px)');
+  let range = null;
+  const cardHeight = () => {                          // высота карточки при выбранной дате: такой же высоты экран «нет стендапа»
+    const s = shows[0], was = s.hidden; s.hidden = false; const h = s.offsetHeight; s.hidden = was; return h;
   };
-  set();
-  addEventListener('resize', set);
-  mq.addEventListener?.('change', set);
+  const paint = () => {
+    const [a, z] = range || [];
+    days.forEach(b => {
+      const d = b.dataset.d, on = !!range && d >= a && d <= z;
+      b.classList.toggle('in', on); b.classList.toggle('a', d === a); b.classList.toggle('z', d === z);
+      b.setAttribute('aria-pressed', on);
+    });
+    const most = range || !desk.matches ? Infinity : ROWS * getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    let n = 0;
+    shows.forEach((s, i) => { const ok = range ? s.dataset.date >= a && s.dataset.date <= z : i < most; s.hidden = !ok; n += ok; });
+    grid.classList.toggle('flt', !!range);
+    none.hidden = n > 0;
+    if (!n) { none.style.height = cardHeight() + 'px'; $('p', none).textContent = a === z ? 'Похоже, в\u00a0этот день нет стендапа' : 'Похоже, в\u00a0эти дни нет стендапа'; }
+  };
+  /* выбрали дату, когда лента уже прилипла к верху: возвращаем к началу списка, чтобы не оказаться в соседнем блоке */
+  const toList = () => { const y = (none.hidden ? grid : none).getBoundingClientRect().top, d = dates.getBoundingClientRect(); if (y < d.bottom - 4) { quietTill = Date.now() + 400; showBar(false); scrollTo({ top: scrollY + y - d.height, behavior: 'instant' }); } };
+  row.addEventListener('click', e => {
+    const b = e.target.closest('.day'); if (!b) return;
+    const d = b.dataset.d;
+    b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+    if (range && range[0] === range[1]) range = d === range[0] ? null : [range[0], d].sort();   // повторный клик по дню снимает выбор
+    else range = [d, d];
+    paint(); toList();
+  });
+  $('button', none).addEventListener('click', () => {
+    const k = days.findIndex(b => b.dataset.d === range[1]) + 1, b = days[k];
+    if (!b) { range = null; paint(); return; }        // дальше дат нет, показываем всю афишу
+    range = [b.dataset.d, b.dataset.d]; paint(); toList();
+    const x = b.offsetLeft; if (x < row.scrollLeft + 100 || x > row.scrollLeft + row.clientWidth * .7) row.scrollTo({ left: x - row.clientWidth * .4, behavior: 'smooth' });
+  });
+  addEventListener('resize', paint);
+  const [prev, next] = $$('.dates__next');
+  const ends = () => {
+    const x = row.scrollLeft, start = x < 4, end = x + row.clientWidth >= row.scrollWidth - 4;
+    row.classList.toggle('mid', !start && !end); row.classList.toggle('end', end && !start);
+    prev.disabled = start; next.disabled = end;
+  };
+  const roll = dir => row.scrollTo({ left: row.scrollLeft + dir * row.clientWidth * .6, behavior: 'smooth' });
+  prev.addEventListener('click', () => roll(-1)); next.addEventListener('click', () => roll(1)); addEventListener('resize', ends);
+  row.addEventListener('scroll', ends, { passive: true });
+  paint(); ends();
+
+  /* ---------- Лента комиков: стрелки листают по кругу ---------- */
+  $$('.arrs[data-for]').forEach(box => {
+    const r = document.getElementById(box.dataset.for), own = [...r.children], n = own.length;
+    own.forEach(el => { const c = el.cloneNode(true); c.classList.add('comic--copy'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; r.append(c); });
+    const card = () => own[1].offsetLeft - own[0].offsetLeft;
+    let at = 0, timer;
+    const jump = d => { r.style.scrollSnapType = 'none'; r.scrollTo({ left: r.scrollLeft + d * card(), behavior: 'instant' }); };
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const dir = +b.dataset.dir;
+      if (at + dir > n) { jump(-n); at -= n; } else if (at + dir < 0) { jump(n); at += n; }   // незаметно перескакиваем на такую же копию
+      at += dir; r.style.scrollSnapType = 'none'; r.scrollTo({ left: at * card(), behavior: 'smooth' });
+      clearTimeout(timer); timer = setTimeout(() => { r.style.scrollSnapType = ''; }, 900);
+    });
+    r.addEventListener('scrollend', () => { at = Math.round(r.scrollLeft / card()); });
+  });
+
+  /* ---------- Ленту мерча и даты можно тянуть мышью ---------- */
+  $$('.merch__row, .dates__row').forEach(r => {
+    let x0, s0, moved;
+    r.classList.add('drag');
+    r.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button || r.closest('.pin')) return; x0 = e.clientX; s0 = r.scrollLeft; moved = false; });
+    addEventListener('pointermove', e => {
+      if (x0 === undefined) return;
+      if (!moved && Math.abs(e.clientX - x0) > 5) { moved = true; r.classList.add('on'); }
+      if (moved) r.scrollLeft = s0 - (e.clientX - x0);
+    });
+    addEventListener('pointerup', () => { x0 = undefined; setTimeout(() => r.classList.remove('on')); });
+    r.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  });
+
+  /* ---------- Видео ---------- */
+  const vids = $$('.vid'), wide = matchMedia('(min-width:769px)');
+  const turn = dir => { $('.videos').classList.add('go'); vids.forEach(v => { let p = +v.dataset.pos - dir; if (p < -1) p = 1; if (p > 1) p = -1; v.dataset.pos = p; }); };
+  $('[data-video]').addEventListener('click', e => { const b = e.target.closest('button'); if (b) turn(+b.dataset.dir); });
+  vids.forEach(v => v.addEventListener('click', e => { if (wide.matches && v.dataset.pos !== '0') { e.preventDefault(); turn(+v.dataset.pos); } }));
+
+  /* ---------- Вопросы: запасной вариант для браузеров без details[name] ---------- */
+  if (!('name' in HTMLDetailsElement.prototype)) $$('.qa').forEach(q => q.addEventListener('toggle', () => { if (q.open) $$('.qa').forEach(o => { if (o !== q) o.open = false; }); }));
+
+  /* ---------- Формы ---------- */
+  $$('[data-phone]').forEach(i => i.addEventListener('input', () => {
+    let d = i.value.replace(/\D/g, '');
+    if (!d) { i.value = ''; return; }
+    if (d[0] === '8') d = '7' + d.slice(1); else if (d[0] !== '7') d = '7' + d;
+    d = d.slice(0, 11);
+    let o = '+7'; if (d.length > 1) o += ' (' + d.slice(1, 4); if (d.length > 4) o += ') ' + d.slice(4, 7); if (d.length > 7) o += '-' + d.slice(7, 9); if (d.length > 9) o += '-' + d.slice(9);
+    i.value = o;
+  }));
+  $$('.form').forEach(f => {
+    const ok = el => el.type === 'checkbox' ? el.checked : el.hasAttribute('data-phone') ? el.value.replace(/\D/g, '').length === 11 : el.value.trim() !== '';
+    const mark = el => { const good = ok(el); el.closest('label').classList.toggle('err', !good); el.setAttribute('aria-invalid', !good); return good; };
+    f.addEventListener('input', e => { if (e.target.closest('.err')) mark(e.target); });
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const bad = $$('[required]', f).filter(el => !mark(el));
+      if (bad.length) { bad[0].focus(); return; }
+      const btn = $('[type=submit]', f); btn.disabled = true;
+      try {
+        if (FORM_URL) { const r = await fetch(FORM_URL, { method: 'POST', body: new FormData(f) }); if (!r.ok) throw 0; }
+        f.hidden = true; const d = f.parentElement.querySelector('.done'); d.hidden = false; d.focus({ preventScroll: true });
+      } catch { btn.disabled = false; btn.firstChild.textContent = 'не отправилось, ещё раз'; }
+    });
+  });
+
+  /* ---------- Мобильное меню ---------- */
+  const nav = $('#mnav'), opens = $$('.burger[aria-controls]'), close = $('.burger--x');
+  let opener = opens[0];
+  const toggle = on => {
+    nav.hidden = !on; opens.forEach(b => b.setAttribute('aria-expanded', on)); document.documentElement.classList.toggle('lock', on);
+    $$('body > header, main, .contacts, .bar').forEach(el => { el.inert = on; });
+    (on ? close : opener).focus({ preventScroll: true });
+  };
+  opens.forEach(b => b.addEventListener('click', () => { opener = b; toggle(true); }));
+  close.addEventListener('click', () => toggle(false));
+  nav.addEventListener('click', e => { if (e.target.closest('a[href]')) toggle(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !nav.hidden) toggle(false); });
+  wide.addEventListener('change', e => { if (e.matches && !nav.hidden) toggle(false); });
+
+  /* ---------- Шапка: выезжает, когда листают вверх, на первом экране её нет ---------- */
+  const bar = $('.top'), first = $('.first');
+  let lastY = scrollY, quietTill = 0;
+  const showBar = on => { document.documentElement.classList.toggle('hdr', on); bar.inert = !on; };
+  addEventListener('scroll', () => {
+    const y = scrollY, d = y - lastY;
+    if (first.getBoundingClientRect().bottom > 0 || Date.now() < quietTill) showBar(false);
+    else if (Math.abs(d) < 6) return;
+    else showBar(d < 0);
+    lastY = y;
+  }, { passive: true });
+  /* переход к блоку: адрес не меняем (страница всегда открывается с первого экрана), шапку прячем, чтобы не закрывала заголовок */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'), to = a && $(a.getAttribute('href')); if (!to) return;
+    e.preventDefault(); quietTill = Date.now() + 1400; showBar(false);
+    to.id === 'top' ? scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }) : to.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  });
+
+  /* ---------- Комики без наведения: карточка в центре ленты сама кривляется, потом снова серьёзная. Тап переключает вручную ---------- */
+  const hands = matchMedia('(hover:none), (max-width:768px)'), tape = $('.comics'), faces5 = $$('.comic', tape);
+  let turn5 = 0, joke = 0, inView = false;
+  const calm = () => faces5.forEach(c => c.classList.remove('on'));
+  const shown = () => { const r = tape.getBoundingClientRect(); return faces5.filter(c => { const b = c.getBoundingClientRect(); return b.width && b.left >= r.left - 8 && b.right <= r.right + 8; }); };
+  const act = () => {
+    clearTimeout(joke); if (!inView || !hands.matches || reduce) return;
+    const list = shown(); calm();
+    joke = setTimeout(() => { const c = list[turn5++ % (list.length || 1)]; if (c) c.classList.add('on'); joke = setTimeout(act, 1400); }, 600);
+  };
+  new IntersectionObserver(e => { inView = e[e.length - 1].isIntersecting; if (inView) act(); else { clearTimeout(joke); if (hands.matches) calm(); } }, { threshold: .6 }).observe(tape);
+  tape.addEventListener('scroll', () => { if (hands.matches) { clearTimeout(joke); calm(); joke = setTimeout(act, 160); } }, { passive: true });
+  faces5.forEach(el => el.addEventListener('click', e => {
+    if (e.target.closest('a') || !hands.matches) return;
+    const on = !el.classList.contains('on'); clearTimeout(joke); calm(); el.classList.toggle('on', on); joke = setTimeout(act, 5000);
+  }));
+
+  /* ---------- Появление блоков при прокрутке ---------- */
+  if (!reduce) {
+    shows.forEach((el, i) => el.style.setProperty('--d', `${.1 + (i % 5) * .1}s`));
+    const items = $$('.afisha > .h2, .afisha__sale, .dates, .show, .food, .row, .comics, .about__s, .about__h, .about__t, .merch > .h2, .merch__card, .videos, .ask, .faq > .h2, .qa');
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { rootMargin: '64px 0px 0px' });
+    items.forEach(el => { el.classList.add('reveal'); io.observe(el); });
+  }
+
+  /* ---------- Фото в блоке «О клубе»: стоят на местах, пока до блока не долистали, потом едут и плывут за курсором ---------- */
+  const about = $('.about'), photos = $$('.about__p'), at = photos.map(() => [0, 0, 0]);   // сдвиг x, y и наклон
+  if (!reduce) {
+    const mouse = [28, -22, 26, -32, 20, -28];        // сдвиг за курсором, минус: навстречу
+    const speed = [200, -90, 170, -110, 150, -200];   // сдвиг за экран прокрутки, px макета: у каждого фото своя скорость
+    let mx = 0, my = 0, raf = 0, seen = false;
+    const step = () => {
+      raf = 0; let far = false;
+      const r = about.getBoundingClientRect(), u = wide.matches ? Math.min(1.4, Math.max(.66, innerWidth / 1920)) : .2;
+      /* дошли до блока: он целиком на экране или его верх почти у верха окна */
+      const from = Math.max(innerHeight * .12, innerHeight - r.height), past = from - r.top, here = past >= 0;
+      const go = Math.min(1, Math.max(0, past / innerHeight));
+      photos.forEach((p, i) => {
+        const a = at[i], k = .07 + (i % 3) * .015, tx = here ? mx * mouse[i] : 0, ty = here ? my * mouse[i] * .8 - go * speed[i] * u : 0;
+        a[0] += (tx - a[0]) * k; a[1] += (ty - a[1]) * k; a[2] = a[0] * .09;
+        p.style.translate = `${a[0].toFixed(2)}px ${a[1].toFixed(2)}px`; p.style.rotate = `${a[2].toFixed(2)}deg`;
+        if (Math.abs(tx - a[0]) + Math.abs(ty - a[1]) > .1) far = true;
+      });
+      if (far) raf = requestAnimationFrame(step);
+    };
+    const ask = () => { if (seen) raf ||= requestAnimationFrame(step); };
+    new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (!seen) raf ||= requestAnimationFrame(step); }).observe(about);
+    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+    if (matchMedia('(hover:hover) and (pointer:fine)').matches) addEventListener('pointermove', e => {
+      mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; ask();
+    }, { passive: true });
+  }
+
+  /* ---------- На телефоне в слове «Воронежа» меняются лица ---------- */
+  const faces = $$('.face'); let face = 0;
+  if (!reduce) setInterval(() => {
+    if (wide.matches || document.hidden) return;
+    faces[face].classList.remove('on'); face = (face + 1) % faces.length; faces[face].classList.add('on');
+  }, 2500);
+
+  /* ---------- «Ха-ха» веером по клику. На кнопках и полях молчим ---------- */
+  if (!reduce) {
+    const words = ['ха-ха', 'хо-хо', 'хе-хе', 'хи-хи'], rnd = (a, b) => a + Math.random() * (b - a);
+    const quiet = el => el.closest('button, input, textarea, label, summary, .merch__row') || document.documentElement.classList.contains('preloading');
+    let alive = 0, tap = null, lastScroll = 0;
+    const burst = (x, y) => {
+      if (alive > 16) return;
+      const pool = [...words].sort(() => Math.random() - .5);
+      [-72, 0, 72].forEach((base, i) => {
+        const deg = base + rnd(-5, 5), a = deg * Math.PI / 180, d = rnd(52, 58), el = document.createElement('span');
+        el.className = 'laugh-w'; el.textContent = pool[i]; el.style.fontSize = Math.round(rnd(15, 23)) + 'px';
+        document.body.append(el); alive++;
+        const pos = (r, sc, rot) => `translate(${x + Math.sin(a) * r}px,${y - Math.cos(a) * r}px) translate(-50%,-50%) rotate(${rot}deg) scale(${sc})`;
+        el.animate([
+          { transform: pos(8, .5, 0), opacity: 0, easing: 'cubic-bezier(.2,.8,.3,1)' },
+          { transform: pos(d, 1, deg * .3), opacity: 1, offset: .35 },
+          { transform: pos(d + 3, 1, deg * .3), opacity: 1, offset: .65, easing: 'ease-in' },
+          { transform: pos(d + 9, .9, deg * .3), opacity: 0 }
+        ], { duration: rnd(800, 920), fill: 'forwards' }).onfinish = () => { el.remove(); alive--; };
+      });
+    };
+    addEventListener('scroll', () => { lastScroll = Date.now(); }, { passive: true });
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') { tap = Date.now() - lastScroll < 150 ? null : { x: e.clientX, y: e.clientY, at: Date.now() }; return; }
+      if (!e.button && !quiet(e.target)) burst(e.clientX, e.clientY);
+    });
+    document.addEventListener('pointerup', e => {
+      const p = tap; tap = null;
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10 && Date.now() - p.at < 600 && !quiet(e.target)) burst(e.clientX, e.clientY);
+    });
+    document.addEventListener('pointercancel', () => { tap = null; });
+  }
+
+  /* ---------- Мерч: фото из «О клубе» вырастает в первое фото, потом прокрутка листает остальные ---------- */
+  const small = $('.about__p--2'), merch = $('.merch'), big = $('.merch__ph img'), main = $('main');
+  if (!reduce && small && big) {
+    const fly = big.cloneNode(); fly.className = 'fly'; fly.alt = ''; fly.hidden = true; main.append(fly);
+    const win = $('.merch__ph'), track = $('.merch__t');
+    const mix = (a, b, k) => a + (b - a) * k, clamp = v => Math.min(1, Math.max(0, v));
+    let p = 0, x = 0, raf = 0, dist = 0, hold = 0;
+    const size = () => {
+      merch.classList.toggle('pin', wide.matches); merch.classList.toggle('fm', !wide.matches); merch.style.height = ''; track.style.transform = '';
+      if (wide.matches) {
+        dist = Math.max(0, track.offsetWidth - win.clientWidth); hold = innerHeight * .14;   // пауза до и после листания
+        merch.style.height = innerHeight + dist * 1.15 + hold * 2 + 'px';
+      }
+      ask();
+    };
+    /* Телефон: фото доезжает до верха экрана и остаётся там, пока текст уходит вверх, потом вырастает в первое фото мерча */
+    const phone = () => {
+      const A = small.getBoundingClientRect(), B = big.getBoundingClientRect(), keep = 16, meet = Math.max(150, innerHeight * .3);
+      const goal = clamp((keep - A.top) / Math.max(1, B.top - A.top - (meet - keep)));
+      p += (goal - p) * .3; if (Math.abs(goal - p) < .004) p = goal;
+      const on = p > 0 && p < 1, landed = p === 1;
+      merch.classList.toggle('landed', landed); fly.hidden = !on;
+      small.style.visibility = p > 0 ? 'hidden' : ''; big.style.visibility = landed ? '' : 'hidden';
+      if (p < 1 && win.scrollLeft) win.scrollTo({ left: 0, behavior: 'instant' });
+      if (on) {
+        const k = clamp((p - .55) / .45), e = k * k * (3 - 2 * k), top = mix(Math.max(A.top, keep), B.top, e), w = mix(A.width, B.width, e), left = mix(A.left, B.left, e), sc = w / B.width;
+        fly.style.width = fly.style.height = B.width + 'px';
+        fly.style.borderRadius = parseFloat(getComputedStyle(big).borderTopLeftRadius) / sc + 'px';
+        fly.style.transform = `translate(${left}px,${top}px) scale(${sc})`;
+      }
+      if (p !== goal) raf = requestAnimationFrame(step);
+    };
+    const step = () => {
+      raf = 0;
+      if (!wide.matches) return phone();
+      const m = main.getBoundingClientRect(), ab = about.getBoundingClientRect(), top = merch.getBoundingClientRect().top, a = at[photos.indexOf(small)];
+      const A = { x: ab.left - m.left + small.offsetLeft, y: ab.top - m.top + small.offsetTop, w: small.offsetWidth };
+      /* полёт начинается, когда маленькое фото в середине экрана, и заканчивается, когда блок мерча встал на место */
+      const lift = A.y + A.w / 2 + m.top - innerHeight * .56, way = top - lift, goal = clamp(-lift / way);
+      p += (goal - p) * .18; if (Math.abs(goal - p) < .0015) p = goal;
+      const landed = p === 1;
+      merch.classList.toggle('landed', landed);
+      const goX = landed ? clamp((-top - hold) / (dist * 1.15)) * dist : 0;
+      x += (goX - x) * .16; if (Math.abs(goX - x) < .3) x = goX;
+      track.style.transform = `translate3d(${-x}px,0,0)`;
+      const on = p > 0 && p < 1;
+      fly.hidden = !on;
+      small.style.visibility = p > 0 ? 'hidden' : ''; big.style.visibility = landed ? '' : 'hidden';
+      if (on) {
+        const b = big.getBoundingClientRect(), B = { x: b.left - m.left, y: b.top - m.top, w: b.width };
+        /* вниз фото уходит раньше, чем влево: так оно не закрывает заголовок */
+        const ky = 1 - (1 - p) ** 2.6, q = clamp((p - .16) / .74), kx = q * q * (3 - 2 * q), ks = p * p * (3 - 2 * p), w = mix(A.w, B.w, ks), sc = w / B.w;
+        const cx = mix(A.x + A.w / 2 + a[0], B.x + B.w / 2, kx), cy = mix(A.y + A.w / 2 + a[1], B.y + B.w / 2, ky);
+        fly.style.width = fly.style.height = B.w + 'px';
+        fly.style.borderRadius = parseFloat(getComputedStyle(big).borderTopLeftRadius) / sc + 'px';
+        fly.style.transform = `translate(${cx}px,${cy}px) rotate(${a[2] * (1 - p)}deg) scale(${sc}) translate(-50%,-50%)`;
+      }
+      if (p !== goal || x !== goX) raf = requestAnimationFrame(step);
+    };
+    const ask = () => { raf ||= requestAnimationFrame(step); };
+    addEventListener('scroll', ask, { passive: true }); addEventListener('resize', size); addEventListener('load', size); size();
+  }
+
+  /* ---------- Лучи первого экрана и волны на баннерах ---------- */
+  const PT = window.PATTERNS;
+  if (PT) {
+    const html = document.documentElement, TAU = Math.PI * 2, RAD = Math.PI / 180;
+    const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3;
+    /* туда-обратно между a и b за dur секунд */
+    const alt = (t, dur, a, b) => a + (b - a) * (.5 - .5 * Math.cos(Math.PI * t / dur));
+
+    /* Лучи: форма из нового макета, движение из прежней вёрстки. Шесть слоёв, у каждого своё качание, ширина и свечение */
+    const CX = 944, CY = 378;
+    const rays = PT.rays.map(pts => {
+      const pol = []; let sx = 0, sy = 0;
+      for (let i = 0; i < pts.length; i += 2) { const a = Math.atan2(pts[i + 1] - CY, pts[i] - CX); sx += Math.cos(a); sy += Math.sin(a); }
+      const mid = Math.atan2(sy, sx);
+      for (let i = 0; i < pts.length; i += 2) {
+        const x = pts[i], y = pts[i + 1]; let da = Math.atan2(y - CY, x - CX) - mid; da -= TAU * Math.round(da / TAU);
+        const edge = x < 1 || y < 1 || x > 1887 || y > 903;      // край картинки: тянем луч дальше, чтобы при качании не было обреза
+        pol.push(da, edge ? 2600 : Math.hypot(x - CX, y - CY));
+      }
+      return { mid, pol };
+    }).sort((a, b) => a.mid - b.mid);
+    const LAYERS = [
+      { w0: .72, w1: 1.25, s: 3.5, dur: 3.33, glow: 3, gd: 0 }, { w0: 1.25, w1: .72, s: -3.5, dur: 3.33, glow: 3, gd: 1.5 },
+      { w0: .6, w1: 1.3, s: -4, dur: 4.33, glow: 4, gd: .67 }, { w0: 1.3, w1: .6, s: 4, dur: 4.33, glow: 4, gd: 2.67 },
+      { w0: .65, w1: 1.25, s: 3, dur: 3.67, glow: 3.33, gd: 1 }, { w0: 1.25, w1: .65, s: -3, dur: 3.67, glow: 3.33, gd: 2.33 }
+    ];
+    const drawRays = (c, W, H, t) => {
+      const h1 = $('.h1').getBoundingClientRect(), box = $('.first').getBoundingClientRect(), pad = parseFloat(getComputedStyle($('.h1')).paddingTop);
+      const k = Math.max(W / 1888, H / 1130), ox = W / 2, oy = h1.top - box.top + pad + (h1.height - pad) / 2;
+      const grow = reduce ? 1 : ease((t - .08) / 3), shoot = reduce ? 9e3 : 1900 * ease(t / 3.2);
+      if (shoot < 1) return;
+      rays.forEach((r, n) => {
+        const L = LAYERS[n % 6], w = (reduce ? 1 : alt(t, L.dur, L.w0, L.w1)) * grow, sway = reduce ? 0 : alt(t, L.dur * 1.4, -L.s, L.s) * RAD;
+        c.fillStyle = `rgba(255,255,255,${(.13 * (reduce ? .8 : alt(t + L.gd, L.glow, .55, 1))).toFixed(4)})`;
+        c.beginPath();
+        for (let i = 0; i < r.pol.length; i += 2) { const a = r.mid + sway + r.pol[i] * w, d = r.pol[i + 1] * k; c.lineTo(ox + Math.cos(a) * d, oy + Math.sin(a) * d); }
+        c.fill();
+      });
+      /* вспышка: свет расходится из центра с мягким краем */
+      if (shoot < 1890) {
+        const g = c.createRadialGradient(ox, oy, Math.max(0, shoot - 240) * k, ox, oy, shoot * k);
+        g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent');
+        c.globalCompositeOperation = 'destination-in'; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+      }
+    };
+
+    /* Волны: точки узора сдвигаются бегущей волной */
+    const fill = (c, shapes, fn) => {
+      c.beginPath();
+      for (const s of shapes) { for (let i = 0; i < s.length; i += 2) { const q = fn(s[i], s[i + 1]); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.closePath(); }
+      c.fill('evenodd');
+    };
+    const drawWaves = (c, W, H, t) => {                           // круги расходятся от центра, как звук
+      const u = W / 1888, mob = !wide.matches, s = mob ? H * 1.12 / 400 : 1.64 * u, X = 1567, Y = 200;
+      const ox = mob ? W * .95 : -510 * u + X * 1.54 * u, oy = mob ? H * .5 : H * .47;
+      c.fillStyle = 'rgba(255,255,255,.055)';
+      fill(c, PT.waves, (x, y) => {
+        const dx = x - X, dy = y - Y, d = Math.hypot(dx, dy) || 1, a = Math.min(1, d / 60), m = 1 + a * (12 * Math.sin(d * .021 - t * 1.7) + 5 * Math.sin(d * .009 - t * 1.1 + dy * .006)) / d;
+        return [ox + dx * m * s, oy + dy * m * s];
+      });
+    };
+    const drawLaugh = (c, W, H, t) => {                           // полосы бегут, как флаг на ветру
+      const u = W / 1888, mob = !wide.matches, s = mob ? Math.max(H * 1.25 / 488, 1.3) : 1.828 * u;
+      const ox = mob ? W * .5 + 700 * s : (-1202 + 3451) * u, oy = H / 2 + 244 * s;
+      c.fillStyle = 'rgba(255,255,255,.06)';
+      fill(c, PT.laugh, (x, y) => [ox - (x + 5 * Math.sin(y * .012 + t * .8)) * s, oy - (y + 11 * Math.sin(x * .0085 + t * 1.3) + 5 * Math.sin(x * .019 - t * .9 + y * .01)) * s]);
+    };
+
+    const live = (box, draw, isRays) => {
+      const cv = document.createElement('canvas'), c = cv.getContext('2d'); if (!c) return false;
+      cv.className = 'pt'; box.prepend(cv);
+      let W = 0, H = 0, raf = 0, seen = false, t0 = 0, last = 0;
+      const size = () => {
+        /* рисуем мельче и растягиваем: края получаются мягкими без тяжёлого blur. Меньше число, сильнее размытие */
+        const q = isRays ? .5 : .13; W = box.offsetWidth; H = box.offsetHeight; if (!W || !H) return;
+        cv.width = Math.round(W * q); cv.height = Math.round(H * q); c.setTransform(q, 0, 0, q, 0, 0); paint(last);
+      };
+      const paint = t => { last = t; c.clearRect(0, 0, W, H); if (W && H) draw(c, W, H, t); };
+      const frame = now => {
+        raf = 0; if (!seen) return;
+        if (isRays && html.classList.contains('preloading')) t0 = 0; else { t0 ||= now - last * 1000; paint((now - t0) / 1000); }
+        raf = requestAnimationFrame(frame);
+      };
+      new ResizeObserver(size).observe(box);
+      new IntersectionObserver(e => {                              // вне экрана ничего не рисуем
+        seen = e[e.length - 1].isIntersecting; t0 = 0;
+        if (seen && !reduce) raf ||= requestAnimationFrame(frame);
+      }).observe(box);
+      return true;
+    };
+    html.classList.add('js');
+    live($('.first__bg'), drawRays, true);
+    $$('.waves').forEach(b => live(b, drawWaves)); $$('.laugh').forEach(b => live(b, drawLaugh));
+  }
+
+  /* ---------- Футер: рисовки вырезаются из жёлтого листа и падают на фото ---------- */
+  const foot = $('.foot'), group = $('.group'), wrap = $('.contacts');
+  if (window.DOODLES && foot && group) {
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    /* рисовка, вырез: x, y центра в футере, размер, наклон; куда падает: x, y от низа футера, размер, доворот. Пиксели макета 1888 */
+    const WIDE = [
+      ['page', 655, 418, 136, -12, 462, 92, 128, 14], ['bomb', 1012, 412, 158, 0, 1046, 92, 150, 10], ['cry', 752, 116, 136, 0, 742, 104, 112, -14],
+      ['mic', 446, 92, 132, 0, 292, 108, 124, 24], ['curtain', 1136, 108, 136, 13, 1792, 196, 124, -8], ['ticket', 116, 252, 136, -4, 112, 96, 128, 12],
+      ['glasses', 900, 246, 134, 8, 908, 356, 122, -10], ['haha', 1146, 290, 146, 0, 1262, 336, 132, 12], ['beer', 566, 246, 130, -6, 168, 318, 122, 10],
+      ['tomato', 286, 258, 124, 0, 1104, 372, 112, -20], ['stool', 946, 78, 118, 8, 1772, 366, 124, -14], ['drum', 812, 384, 128, -6, 590, 384, 118, 12],
+      ['mouth', 430, 264, 108, 8, 1530, 340, 112, -12], ['chicken', 612, 84, 122, -10, 1262, 72, 116, 20]
+    ];
+    /* телефон: x от правого края, y от верха или, с минусом, от низа футера. Пиксели макета 344 */
+    const NARROW = [
+      ['cry', 62, 52, 62, 10, 52, 34, 42, -14], ['mic', 128, 46, 48, 0, 148, 22, 34, 20], ['haha', 54, -104, 66, 0, 300, 100, 40, 12],
+      ['ticket', 46, -46, 54, -8, 24, 92, 38, 10], ['bomb', 86, -8, 58, 6, 196, 26, 42, 10], ['smile', 140, -2, 46, -8, 318, 26, 34, 16]
+    ];
+    /* невысокий телефон: футер плотнее, рисовок меньше, чтобы не задевали текст */
+    const SHORT = [
+      ['cry', 62, 48, 62, 10, 52, 34, 42, -14], ['mic', 128, 42, 48, 0, 148, 22, 34, 20], ['haha', 36, -128, 54, 0, 300, 100, 40, 12],
+      ['bomb', 40, -14, 54, 6, 196, 26, 42, 10], ['smile', 94, -2, 46, -8, 318, 26, 34, 16]
+    ];
+    const img = $('.group__i'), SIZE = 1 / 1.2;         // размер рисовок
+    let fit = 1, gap = 16, peek = 0, W = 0, H = 0, FH = 0, pieces = [], raf = 0, prev = 0, sheet = null, mob = false;
+    const EYES = .628;                                  // на какой высоте фото глаза, доля от верха
+    const DEG = Math.PI / 180, paths = {}; for (const k in DOODLES) paths[k] = new Path2D(DOODLES[k][0]);
+
+    const place = (k, x, y, size, rot) => { const d = DOODLES[k], z = size / d[3]; c.translate(x, y); c.rotate(rot); c.scale(z, z); c.translate(-d[1], -d[2]); };
+    const draw = () => {
+      if (!W) return;
+      c.clearRect(0, 0, W, H);
+      c.fillStyle = '#FCBC17'; c.fill(sheet);
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+      for (const p of pieces) if (p.s > 0) { c.save(); place(p.k, p.hx, p.hy, p.hs, p.hr); c.fill(paths[p.k], 'evenodd'); c.restore(); }
+      c.globalCompositeOperation = 'source-over';
+      for (const p of pieces) if (p.s > 0) {
+        /* кусочек чуть приподнимается, падает и коротко пружинит */
+        const t = Math.max(0, (p.s - .1) / .9), up = Math.sin(Math.min(1, t / .3) * Math.PI) * .12, f = Math.max(0, (t - .12) / .88);
+        const y = f < .72 ? (f / .72) ** 2 : 1 - Math.sin((f - .72) / .28 * Math.PI) * .045, x = f * f * (3 - 2 * f);
+        c.save();
+        place(p.k, p.hx + (p.fx - p.hx) * x, p.hy + (p.fy - p.hy) * y, (p.hs + (p.fs - p.hs) * x) * (1 + up), p.hr + (p.fr - p.hr) * x + Math.sin(f * Math.PI) * p.spin);
+        c.fillStyle = '#FCBC17'; c.fill(paths[p.k], 'evenodd');
+        c.restore();
+      }
+    };
+    const build = () => {
+      /* фото под футером не выше свободного места в окне: футер и фото всегда видны вместе */
+      const nav = wide.matches ? 0 : 75, side = foot.offsetLeft, full = group.offsetWidth * 861 / 1920, over = foot.offsetTop + foot.offsetHeight - group.offsetTop;
+      const vis = Math.max(60, Math.min(full - over, innerHeight - nav - foot.offsetHeight - side));
+      fit = vis / (full - over); group.style.height = over + vis + 'px'; group.style.aspectRatio = 'auto';
+      img.style.width = fit * 100 + '%'; group.classList.toggle('fit', fit < .995);
+      const a = foot.getBoundingClientRect(), g = group.getBoundingClientRect(), o = wrap.getBoundingClientRect(), q = Math.min(devicePixelRatio || 1, 2);
+      mob = !wide.matches; gap = a.left - o.left;
+      wrap.style.setProperty('--stop', innerHeight - (mob ? 75 : 0) - gap - (a.bottom - o.top) + 'px');
+      peek = Math.max(0, g.height - full * fit * (1 - EYES) - over - gap * .5);
+      W = o.width; FH = a.height; H = g.bottom - a.top;
+      cv.style.top = a.top - o.top + 'px'; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      cv.width = Math.round(W * q); cv.height = Math.round(H * q); c.setTransform(q, 0, 0, q, 0, 0);
+      const L = a.left - o.left, w = a.width, u = mob ? Math.min(1.2, w / 344) : w / 1888;
+      /* лист с такими же сглаженными углами, как у карточек */
+      const R = parseFloat(getComputedStyle(foot).borderTopLeftRadius), n = CSS.supports('corner-shape', 'squircle') ? 2 / 2 ** 1.7 : 1;
+      sheet = new Path2D();
+      [[L + w - R, R, 1, -1], [L + w - R, FH - R, 1, 1], [L + R, FH - R, -1, 1], [L + R, R, -1, -1]].forEach(([x, y, sx, sy], k) => {
+        for (let i = 0; i <= 12; i++) { const t = (k % 2 ? i : 12 - i) / 12 * Math.PI / 2; sheet.lineTo(x + sx * R * Math.abs(Math.cos(t)) ** n, y + sy * R * Math.abs(Math.sin(t)) ** n); }
+      });
+      sheet.closePath();
+      const was = pieces;
+      /* на планшете колонки футера ближе к центру: сжимаем вырезы влево, микрофону места нет */
+      const tab = !mob && innerWidth <= 1270, kx = tab ? .86 : 1;
+      pieces = (mob ? (innerHeight <= 800 ? SHORT : NARROW) : tab ? WIDE.filter(p => p[0] !== 'mic') : WIDE).map((p, i) => ({
+        k: p[0], at: .06 + i * (mob ? .13 : .052), s: was[i] && was[i].k === p[0] ? was[i].s : 0, spin: (i % 2 ? 1 : -1) * .5,
+        hx: mob ? L + w - p[1] * u : L + p[1] * kx * u, hy: mob ? (p[2] < 0 ? FH + p[2] * u : p[2] * u)  : (tab && p[2] > 240 && p[2] < 265 && p[1] < 600 ? 206 : p[2]) * FH / 435, hs: p[3] * u * SIZE, hr: p[4] * DEG,
+        fx: W / 2 + ((mob ? p[5] / 360 * W : L + p[5] * u) - W / 2) * (mob ? 1 : fit), fy: FH + p[6] / (mob ? 134 : 455) * (H - FH), fs: p[7] * u * SIZE * Math.max(.55, fit), fr: (p[4] + p[8]) * DEG
+      }));
+      draw();
+    };
+    /* под футером такой же отступ, как по бокам: в этой щели торчат глаза. 0: щель, 1: фото открыто целиком */
+    const page = () => { const end = document.documentElement.scrollHeight - innerHeight, way = group.offsetTop + group.offsetHeight - foot.offsetTop - foot.offsetHeight - gap; return { end, way, hold: parseFloat(getComputedStyle(wrap.parentElement, '::after').height) || 0 }; };
+    const opened = () => { const { end, way } = page(); return Math.min(1, Math.max(0, 1 - (end - scrollY) / way)); };
+
+    /* Пасхалка с усилием. Разгон гасится об футер: страница будто закончилась. Листаешь дальше, лист поддаётся туго, приподнимается и дрожит.
+       Остановился на полпути, он падает обратно. Дожал, открывается сам */
+    let anim = 0, opening = false, idle = 0, touching = false, armed = false, wasY = scrollY, metAt = 0, wheelAt = 0;
+    const TIGHT = .42, MOST = 48;                        // доля прокрутки, которая проходит, и потолок за один щелчок колеса
+    const stopAnim = () => { cancelAnimationFrame(anim); anim = 0; opening = false; };
+    const jump = y => scrollTo({ top: y, behavior: 'instant' });
+    const glide = (to, ms, ease, open) => {
+      stopAnim(); opening = !!open; const from = scrollY, t0 = performance.now();
+      const tick = now => { const k = Math.min(1, (now - t0) / ms); quietTill = Date.now() + 400; jump(from + (to - from) * ease(k)); anim = k < 1 ? requestAnimationFrame(tick) : 0; if (!anim) opening = false; };
+      anim = requestAnimationFrame(tick);
+    };
+    const span = () => { const { end, way, hold } = page(); return { from: Math.round(end - way - hold), till: end - way, end, hold }; };
+    const pull = () => {
+      const { from, end, hold } = span(), down = scrollY > wasY; let y = scrollY;
+      if (reduce) return;
+      if (y < from - 2) { armed = false; metAt = 0; }
+      else if (!metAt) metAt = performance.now();
+      if (!armed && down && !touching && performance.now() - metAt > 700) armed = true;   // колесо над полосой прокрутки и всё, что не присылает событий
+      if (!armed && down && !touching && y > from) { quietTill = Date.now() + 400; jump(from); y = from; }
+      wasY = y;
+      const p = (y - from) / hold;
+      if (p <= 0) { wrap.style.transform = ''; return; }
+      const o = opened(), q = Math.min(1, p), lift = (mob ? 44 : 64) * (1 - Math.exp(-2.4 * q)) * (1 - o), tremble = o > 0 ? 0 : Math.sin(y * .09) * 2.2 * q * q;
+      wrap.style.transform = `translate(${tremble.toFixed(2)}px,${(-lift).toFixed(2)}px)`;
+      clearTimeout(idle);
+      if (anim || touching) return;
+      if (p >= 1 && o < .95 && down) glide(end, 1000, k => 1 - (1 - k) ** 3, true);
+      else if (p < 1) idle = setTimeout(letGo, 380);
+    };
+    const letGo = () => {
+      const { from, till } = span();
+      if (!anim && !touching && scrollY > from + 2 && scrollY < till) glide(from, 520, k => k < .7 ? (k / .7) ** 2 : 1 - Math.sin((k - .7) / .3 * Math.PI) * .03);
+    };
+    addEventListener('scroll', pull, { passive: true });
+    /* слушаем всё окно: неважно, где стоит курсор */
+    addEventListener('wheel', e => {
+      if (reduce || e.ctrlKey) return;
+      const now = performance.now(), pause = now - wheelAt; wheelAt = now;
+      if (e.deltaY < 0) { stopAnim(); return; }
+      const { from, till } = span(), y = scrollY;
+      if (opening) { e.preventDefault(); return; }
+      if (y < from - 2 || y >= till) return;
+      e.preventDefault(); stopAnim();
+      if (!armed) { if (pause > 140 || now - metAt > 700) armed = true; else return; }   // разгон, с которым прилетели, не считается
+      jump(y + Math.min(MOST, e.deltaY * (e.deltaMode ? 40 : 1) * TIGHT));
+    }, { passive: false, capture: true });
+    addEventListener('touchstart', () => { touching = true; stopAnim(); clearTimeout(idle); if (scrollY >= span().from - 4) armed = true; }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { touching = false; clearTimeout(idle); idle = setTimeout(letGo, 420); }, { passive: true }));
+    ['keydown', 'pointerdown'].forEach(n => addEventListener(n, e => { if (e.pointerType === 'touch') return; stopAnim(); armed = true; }));
+    const step = now => {
+      raf = 0; const dt = Math.min(.05, Math.max(.008, (now - prev) / 1000)), o = opened(); prev = now;
+      let busy = false;
+      if (!reduce) img.style.transform = `translateY(${(-(1 - o) * peek).toFixed(1)}px)`;     // фото выезжает из-под листа
+      for (const p of pieces) {
+        const on = o > p.at, old = p.s;
+        p.s = reduce ? +on : Math.min(1, Math.max(0, p.s + (on ? dt / 1.05 : -dt / .5)));
+        if (p.s !== old) busy = true;
+      }
+      if (busy) { draw(); raf = requestAnimationFrame(step); }
+    };
+    const ask = () => { if (!raf && group.getBoundingClientRect().top < innerHeight) { prev = performance.now(); raf = requestAnimationFrame(step); } };
+    cv.className = 'cut'; cv.setAttribute('aria-hidden', 'true'); wrap.append(cv); wrap.classList.add('cut-on');
+    new ResizeObserver(() => { build(); ask(); }).observe(wrap); addEventListener('resize', () => { build(); ask(); });
+    addEventListener('scroll', ask, { passive: true }); build(); ask();
+  }
+
+  /* ---------- Лица в заголовке стоят на целых пикселях, иначе в конце появления дёргаются ---------- */
+  const facesBox = $('.faces');
+  const snap = () => {
+    facesBox.style.left = facesBox.style.top = ''; if (!wide.matches) return;
+    const b = facesBox.getBoundingClientRect(), y = b.top + scrollY;
+    facesBox.style.left = Math.round(b.left) - b.left + 'px';
+    facesBox.style.top = parseFloat(getComputedStyle(facesBox).top) + Math.round(y) - y + 'px';
+  };
+  snap(); document.fonts?.ready.then(snap); addEventListener('resize', snap);
 })();
-
-/* Мобильная версия: «жидкое стекло» бургера на WebGL.
-   Подложку (жёлтая плашка + лучи + зерно) собираем в маленький 2D-canvas и кладём в текстуру;
-   шейдер по краю кнопки преломляет её с лёгкой дисперсией, добавляет блик, рамку и тень.
-   Без WebGL остаётся обычная полупрозрачная кнопка из CSS. */
-(() => {
-  const btn = document.querySelector('.burger');
-  const hero = document.querySelector('.hero__container');
-  const rays = document.querySelector('.hero__rays canvas');
-  const GLASS = false;                               // по новому макету бургер без заливки (рамка 1px): стекло отключено, включить — true
-  if (!GLASS || !btn || !hero) return;
-  const mq = matchMedia('(max-width: 767px)');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PAD = 16;                                   // запас подложки вокруг кнопки, px (на него смотрит преломление)
-
-  const VS = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
-  const FS = `precision highp float;
-varying vec2 v;
-uniform sampler2D tex;
-uniform vec2 size;      // кнопка, px
-uniform vec2 texSize;   // подложка, px
-uniform float dpr, pad, press, time;
-float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }
-vec3 bg(vec2 p){ return texture2D(tex, (p + pad) / texSize).rgb; }
-void main(){
-  vec2 p = vec2(v.x * size.x, (1. - v.y) * size.y);   // px внутри кнопки, y вниз
-  vec2 c = size * .5, h = c;
-  float R = 8.;
-  vec2 q = p - c;
-  float sd = sdBox(q, h - 1., R - 1.);                 // граница на 1 px внутрь: сюда ложится рамка
-  float e = .6;
-  vec2 n = normalize(vec2(
-    sdBox(q + vec2(e, 0.), h - 1., R - 1.) - sdBox(q - vec2(e, 0.), h - 1., R - 1.),
-    sdBox(q + vec2(0., e), h - 1., R - 1.) - sdBox(q - vec2(0., e), h - 1., R - 1.)) + 1e-5);
-  float depth = max(-sd, 0.);
-  float T = 9.;
-  float t = clamp(1. - depth / T, 0., 1.);
-  float bend = (5. + 2. * press) * t * t;
-  // мягкая «жидкая» рябь внутри: фон чуть плывёт, зерно течёт
-  vec2 w = vec2(sin(p.y * .21 + time * .7 + sin(p.x * .15 + time * .4) * 1.6),
-                cos(p.x * .19 - time * .6 + sin(p.y * .13 - time * .3) * 1.6)) * (4.2 + .8 * press);
-  vec3 col;
-  col.r = bg(p + w + n * bend * 1.1).r;
-  col.g = bg(p + w + n * bend).g;
-  col.b = bg(p + w + n * bend * .9).b;
-  // без белой дымки: стекло чуть темнее и насыщеннее фона
-  col *= .965 - .02 * t;
-  // рамка 1 px бледно-жёлтая, под ней узкое тёплое свечение
-  vec2 L = normalize(vec2(-.55, -.85));
-  float side = .85 + .15 * max(dot(n, L), 0.);
-  float ring = smoothstep(1.3, .5, depth) * .95 * side;
-  float glow = smoothstep(3.2, .6, depth) * .28 * side;
-  col = mix(col, vec3(1., .86, .24), glow);
-  col = mix(col, vec3(1., 1., .52), ring);
-  float a = clamp(.5 - sd, 0., 1.);                    // сглаженный контур
-  col = clamp(col, 0., 1.);
-  gl_FragColor = vec4(col * a, a);
-}`;
-
-  let gl = null, prog = null, texture = null, cv = null, off = null, octx = null, noise = null;
-  let loc = {}, raf = 0, visible = true, press = 0, pressTarget = 0, ok = false;
-
-  function compile(type, src) {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
-  }
-  function init() {
-    if (ok) return true;
-    try {
-      cv = document.createElement('canvas');
-      cv.className = 'burger__glass';
-      cv.setAttribute('aria-hidden', 'true');
-      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
-      if (!gl) return false;
-      prog = gl.createProgram();
-      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
-      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-      gl.useProgram(prog);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const a = gl.getAttribLocation(prog, 'a');
-      gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      ['tex', 'size', 'texSize', 'dpr', 'pad', 'press', 'time'].forEach((k) => { loc[k] = gl.getUniformLocation(prog, k); });
-      texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.uniform1i(loc.tex, 0);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      off = document.createElement('canvas'); octx = off.getContext('2d');
-      noise = new Image(); noise.src = 'assets/img/noise.png';
-      cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); });
-      btn.insertBefore(cv, btn.firstChild);
-      ok = true;
-    } catch (err) { ok = false; cv = null; return false; }
-    return true;
-  }
-
-  const yellow = () => (getComputedStyle(document.documentElement).getPropertyValue('--yellow').trim() || '#fcbc17');
-  let yel = null;
-
-  function frame(now) {
-    raf = 0;
-    if (!ok || !mq.matches) return;
-    const r = btn.getBoundingClientRect(), hr = hero.getBoundingClientRect();
-    const w = Math.round(r.width), h = Math.round(r.height);
-    if (!w || !h) { schedule(); return; }
-    const d = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = Math.round(w * d), ch = Math.round(h * d);                     // канвас = вся кнопка с рамкой
-    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; gl.viewport(0, 0, cw, ch); }
-
-    // подложка: жёлтый фон → лучи → зерно, как в hero
-    const tw = w + 2 * PAD, th = h + 2 * PAD;
-    const ow = Math.round(tw * d), oh = Math.round(th * d);
-    if (off.width !== ow || off.height !== oh) { off.width = ow; off.height = oh; }
-    yel = yel || yellow();
-    octx.globalCompositeOperation = 'source-over';
-    octx.fillStyle = yel; octx.fillRect(0, 0, ow, oh);
-    const sx = r.left - PAD - hr.left, sy = r.top - PAD - hr.top;          // левый верхний угол подложки в координатах hero
-    if (rays && rays.width) {
-      const k = rays.width / hr.width;
-      octx.drawImage(rays, sx * k, sy * k, tw * k, th * k, 0, 0, ow, oh);
-    }
-    if (noise && noise.complete && noise.naturalWidth) {
-      octx.globalCompositeOperation = 'overlay';
-      octx.drawImage(noise, -sx * d, -sy * d, 1888 * d, 1024 * d);
-      octx.globalCompositeOperation = 'source-over';
-    }
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, off); }
-    catch (err) { noise = null; off = document.createElement('canvas'); octx = off.getContext('2d'); schedule(); return; }          // зерно с чужого origin «пачкает» canvas: рисуем без него
-
-    press += (pressTarget - press) * .25;
-    gl.uniform2f(loc.size, w, h);
-    gl.uniform2f(loc.texSize, tw, th);
-    gl.uniform1f(loc.dpr, d); gl.uniform1f(loc.pad, PAD); gl.uniform1f(loc.press, press); gl.uniform1f(loc.time, now / 1000);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (!reduce || Math.abs(pressTarget - press) > .01) schedule();
-  }
-  function schedule() { if (!raf && visible && ok && mq.matches) raf = requestAnimationFrame(frame); }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
-
-  function sync() {
-    if (mq.matches) {
-      if (init()) { btn.classList.add('has-gl'); schedule(); }
-    } else { stop(); btn.classList.remove('has-gl'); }
-  }
-  btn.addEventListener('pointerdown', () => { pressTarget = 1; schedule(); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => btn.addEventListener(n, () => { pressTarget = 0; schedule(); }));
-  if ('IntersectionObserver' in window) new IntersectionObserver((e) => { visible = e[0].isIntersecting; visible ? schedule() : stop(); }).observe(btn);
-  addEventListener('resize', schedule);
-  (mq.addEventListener ? mq.addEventListener('change', sync) : mq.addListener(sync));
-  sync();
-})();
-
