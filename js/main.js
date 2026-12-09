@@ -58,6 +58,7 @@
     let n = 0;
     shows.forEach((s, i) => { const ok = range ? s.dataset.date >= a && s.dataset.date <= z : i < most; s.hidden = !ok; n += ok; });
     grid.classList.toggle('flt', !!range);
+    if (!desk.matches) grid.scrollLeft = 0;            // телефон: после выбора даты лента начинается с первой карточки
     none.hidden = n > 0;
     if (!n) { none.style.height = cardHeight() + 'px'; $('p', none).textContent = a === z ? 'Похоже, в\u00a0этот день нет стендапа' : 'Похоже, в\u00a0эти дни нет стендапа'; }
   };
@@ -206,7 +207,7 @@
   /* ---------- Появление блоков при прокрутке ---------- */
   if (!reduce) {
     shows.forEach((el, i) => el.style.setProperty('--d', `${.1 + (i % 5) * .1}s`));
-    const items = $$('.afisha > .h2, .afisha__sale, .dates, .show, .food, .row, .comics, .about__s, .about__h, .about__t, .merch > .h2, .merch__card, .videos, .ask, .faq > .h2, .qa');
+    const items = $$('.afisha > .h2, .afisha__sale, .dates, .show, .food, .row, .comics, .about__s, .about__h, .about__t, .merch > .h2, .merch__card, .videos, .ask, .deal, .faq > .h2, .qa');
     const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { rootMargin: '64px 0px 0px' });
     items.forEach(el => { el.classList.add('reveal'); io.observe(el); });
   }
@@ -214,8 +215,8 @@
   /* ---------- Фото в блоке «О клубе»: стоят на местах, пока до блока не долистали, потом едут и плывут за курсором ---------- */
   const about = $('.about'), photos = $$('.about__p'), at = photos.map(() => [0, 0, 0]);   // сдвиг x, y и наклон
   if (!reduce) {
-    const mouse = [28, -22, 26, -32, 20, -28];        // сдвиг за курсором, минус: навстречу
-    const speed = [200, -90, 170, -110, 150, -200];   // сдвиг за экран прокрутки, px макета: у каждого фото своя скорость
+    const mouse = [28, -22, 26, -32, 20, -28, 24, -26];        // сдвиг за курсором, минус: навстречу
+    const speed = [200, -90, 170, -110, 150, -200, 130, -150];   // сдвиг за экран прокрутки, px макета: у каждого фото своя скорость
     let mx = 0, my = 0, raf = 0, seen = false;
     const step = () => {
       raf = 0; let far = false;
@@ -560,4 +561,15 @@
     facesBox.style.top = parseFloat(getComputedStyle(facesBox).top) + Math.round(y) - y + 'px';
   };
   snap(); document.fonts?.ready.then(snap); addEventListener('resize', snap);
+
+  /* ---------- Видео «Как до нас дойти»: миниатюра крутится без звука, по клику открывается целиком ---------- */
+  const way = $('.way'), wayd = $('.wayd');
+  if (way && wayd) {
+    const mini = $('video', way), full = $('video', wayd);
+    if (!reduce) new IntersectionObserver(e => { if (e[0].isIntersecting) { mini.currentTime = 0; mini.play().catch(() => {}); } else mini.pause();   /* каждый раз с начала */ }).observe(way);
+    way.addEventListener('click', () => { wayd.showModal(); full.currentTime = 0; full.muted = true; full.play().catch(() => {}); });
+    $('.wayd__x', wayd).addEventListener('click', () => wayd.close());
+    wayd.addEventListener('click', e => { if (e.target === wayd) wayd.close(); });   // клик мимо видео закрывает
+    wayd.addEventListener('close', () => full.pause());
+  }
 })();

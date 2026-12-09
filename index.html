@@ -9,7 +9,6 @@
 <meta name="theme-color" content="#EBEBE8">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bebas-neue-bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/nauryz-red-keds-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script>
 /* Прелоадер. Уходит, когда логотип собрался и загрузились шрифты. Без скрипта или при «меньше движения» его нет */
@@ -41,7 +40,7 @@
   }
   function ok(){if(!--wait)go()}
   var im=new Image();im.onload=im.onerror=function(){setTimeout(ok,2500)};im.src='assets/preloader-logo.svg';
-  if(document.fonts&&document.fonts.load)Promise.all(['700 100px NauryzRedKeds','700 48px "Bebas Neue"','500 16px Onest'].map(function(f){return document.fonts.load(f,'вЯ')})).then(ok,ok);else ok();
+  if(document.fonts&&document.fonts.load)Promise.all(['700 48px "Bebas Neue"','500 16px Onest'].map(function(f){return document.fonts.load(f,'вЯ')})).then(ok,ok);else ok();
   document.addEventListener('DOMContentLoaded',ok);
   setTimeout(go,6000);
 })();
@@ -60,7 +59,7 @@
     <a class="btn btn--white btn--s head__buy" href="#afisha">купить билеты<svg class="i " aria-hidden="true"><use href="#i-ticket"/></svg></a>
     <button class="burger" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
   </div>
-  <h1 class="h1" aria-label="Весь стендап Воронежа в одном месте"><span><span class="h">в</span>есь <br class="m">стендап</span> <span>вор<span class="faces"><span class="face on" style="--i:0"><img src="assets/avatar-1.webp" width="300" height="300" alt=""></span><span class="face" style="--i:1"><img src="assets/avatar-2.webp" width="300" height="300" alt=""></span><span class="face" style="--i:2"><img src="assets/avatar-3.webp" width="300" height="300" alt=""></span><span class="face" style="--i:3"><img src="assets/avatar-4.webp" width="300" height="300" alt=""></span><span class="face" style="--i:4"><img src="assets/avatar-5.webp" width="300" height="300" alt=""></span></span>неж<span class="h">а</span></span> <span>в одном <br class="m"><span class="d">м<span class="h">Е</span>сте</span><span class="m"><span class="h">М</span>есте</span></span></h1>
+  <h1 class="h1" aria-label="Весь стендап Воронежа в одном месте"><span>весь <br class="m">стендап</span> <span>вор<span class="faces"><span class="face on" style="--i:0"><img src="assets/avatar-1.webp" width="300" height="300" alt=""></span><span class="face" style="--i:1"><img src="assets/avatar-2.webp" width="300" height="300" alt=""></span><span class="face" style="--i:2"><img src="assets/avatar-3.webp" width="300" height="300" alt=""></span><span class="face" style="--i:3"><img src="assets/avatar-4.webp" width="300" height="300" alt=""></span><span class="face" style="--i:4"><img src="assets/avatar-5.webp" width="300" height="300" alt=""></span></span>нежа</span> <span>в одном <br class="m"><span class="d">мЕсте</span><span class="m">Месте</span></span></h1>
   <p class="first__sub">Лучшие мероприятия недели</p>
   <div class="tickets"><a class="ticket ticket--1" style="--i:1" href="#afisha"><svg aria-hidden="true"><use href="#ticket-shape"/></svg><span class="ticket__in"><span class="ticket__t">Женский стендап</span><span class="dt"><span>28.11 <i>Сб</i></span><b></b><span>22:00</span></span></span></a><a class="ticket ticket--2" style="--i:2" href="#afisha"><svg aria-hidden="true"><use href="#ticket-shape"/></svg><span class="ticket__in"><span class="ticket__t">Большой стендап</span><span class="dt"><span>04.12 <i>Пт</i></span><b></b><span>20:00</span></span></span></a><a class="ticket ticket--3" style="--i:3" href="#afisha"><svg aria-hidden="true"><use href="#ticket-shape"/></svg><span class="ticket__in"><span class="ticket__t">Прочитали за вас</span><span class="dt"><span>29.11 <i>Вс</i></span><b></b><span>20:00</span></span></span></a><a class="ticket ticket--4" style="--i:4" href="#afisha"><svg aria-hidden="true"><use href="#ticket-shape"/></svg><span class="ticket__in"><span class="ticket__t">Никита Боев</span><span class="dt"><span>06.12 <i>Вс</i></span><b></b><span>22:00</span></span></span></a></div>
 </header>
@@ -76,7 +75,7 @@
 <main>
 <!-- Афиша -->
 <section class="sec afisha" id="afisha">
-  <h2 class="h2"><span class="h">а</span>фиша</h2>
+  <h2 class="h2">афиша</h2>
   <p class="afisha__sale">Скидка 15% при покупке от 3-х билетов, скидка 20% при покупке от 5-ти билетов</p>
   <div class="dates" data-from="2026-11-30" data-days="28"><div class="dates__row" role="group" aria-label="Выберите даты"></div><button class="arr dates__next dates__prev" type="button" aria-label="Назад по датам" disabled><svg class="i " aria-hidden="true"><use href="#i-left"/></svg></button><button class="arr dates__next" type="button" aria-label="Дальше по датам"><svg class="i " aria-hidden="true"><use href="#i-right"/></svg></button></div>
   <div class="shows">
@@ -122,17 +121,17 @@
   <div class="food">
     <div class="food__bg waves" aria-hidden="true"></div>
     <div class="food__t">
-      <h2 class="h2"><span class="nw">Не только</span> <br class="m">сме<span class="h">ш</span>но, <br>но <span class="h">И</span> вкусно</h2>
-      <p class="lead">Пицца из дровяной печи, бургеры, паста и даже борщ. Приходите пораньше, чтобы поужинать до начала</p>
-      <div class="food__b"><a class="btn" href="https://drive.google.com/file/d/13Rf-8SJ9Tnqo__FuC6MCGIusBFX80fKT/view" target="_blank" rel="noopener">смотреть меню<svg class="i " aria-hidden="true"><use href="#i-fork"/></svg></a><a class="btn btn--soft" href="https://drive.google.com/file/d/13Rf-8SJ9Tnqo__FuC6MCGIusBFX80fKT/view" target="_blank" rel="noopener">скачать pdf<svg class="i " aria-hidden="true"><use href="#i-download"/></svg></a></div>
+      <h2 class="h2"><span class="nw">Не только</span> <br class="m">смешно, <br>но И вкусно</h2>
+      <p class="lead">Картошка и батат фри, начос с дипами, бургеры и многое другое! Приходите пораньше, чтобы поужинать до начала</p>
+      <div class="food__b"><a class="btn" href="https://static.tildacdn.com/tild6662-3030-4163-b663-316534636432/A4_360_dpi___2.png" target="_blank" rel="noopener">смотреть меню<svg class="i " aria-hidden="true"><use href="#i-fork"/></svg></a></div>
     </div>
-    <picture><source media="(max-width:768px)" srcset="assets/food-m.webp" width="1032" height="690"><img class="food__img" src="assets/food.webp" width="1300" height="594" alt="Борщ, бургер, паста и пицца" loading="lazy"></picture>
+    <picture><source media="(max-width:768px)" srcset="assets/food-m.webp" width="1130" height="756"><img class="food__img" src="assets/food.webp" width="1435" height="693" alt="Крылья терияки, бургер, начос с гуакамоле и кесадилья" loading="lazy"></picture>
   </div>
 </section>
 
 <!-- Комики -->
 <section class="sec" id="comics">
-  <div class="row"><h2 class="h2"><span class="h">к</span>омики</h2><div class="arrs" data-for="comics-row"><button class="arr" type="button" aria-label="Назад" data-dir="-1"><svg class="i " aria-hidden="true"><use href="#i-left"/></svg></button><button class="arr" type="button" aria-label="Вперёд" data-dir="1"><svg class="i " aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
+  <div class="row"><h2 class="h2">комики</h2><div class="arrs" data-for="comics-row"><button class="arr" type="button" aria-label="Назад" data-dir="-1"><svg class="i " aria-hidden="true"><use href="#i-left"/></svg></button><button class="arr" type="button" aria-label="Вперёд" data-dir="1"><svg class="i " aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
   <div class="ribbon comics" id="comics-row">
 <div class="comic" tabindex="0" role="group" aria-label="Никита Боев">
   <img src="assets/comic-1.webp" width="704" height="887" alt="Никита Боев" loading="lazy">
@@ -160,9 +159,9 @@
 
 <!-- О клубе -->
 <section class="about" id="about">
-  <img class="about__p about__p--1" src="assets/club-1.webp" alt="" loading="lazy"><img class="about__p about__p--2" src="assets/club-2.webp" alt="" loading="lazy"><img class="about__p about__p--3" src="assets/club-3.webp" alt="" loading="lazy"><img class="about__p about__p--4" src="assets/club-4.webp" alt="" loading="lazy"><img class="about__p about__p--5" src="assets/club-5.webp" alt="" loading="lazy"><img class="about__p about__p--6" src="assets/club-6.webp" alt="" loading="lazy">
-  <p class="about__s">О клуб<span class="h">Е</span></p>
-  <h2 class="about__h">Собрали самых <br class="m">смешны<span class="h">х</span> <br>лю<span class="h">Д</span>ей <br class="m">Воронежа и дали <br>им микро<span class="h">ф</span>он</h2>
+  <img class="about__p about__p--1" src="assets/club-1.webp" alt="" loading="lazy"><img class="about__p about__p--2" src="assets/club-2.webp" alt="" loading="lazy"><img class="about__p about__p--3" src="assets/club-3.webp" alt="" loading="lazy"><img class="about__p about__p--4" src="assets/club-4.webp" alt="" loading="lazy"><img class="about__p about__p--5" src="assets/club-5.webp" alt="" loading="lazy"><img class="about__p about__p--6" src="assets/club-6.webp" alt="" loading="lazy"><img class="about__p about__p--7" src="assets/club-7.webp" alt="" loading="lazy"><img class="about__p about__p--8" src="assets/club-8.webp" alt="" loading="lazy">
+  <p class="about__s">О клубЕ</p>
+  <h2 class="about__h">Собрали самых <br class="m">смешных <br>люДей <br class="m">Воронежа и дали <br>им микрофон</h2>
   <p class="lead about__t">Одни шутят по написанному, другие импровизируют, третьи впервые выходят на открытый микрофон. А ещё к нам приезжают комики из других городов.</p>
   <a class="btn about__b" href="#about">узнать больше о клубе<svg class="i " aria-hidden="true"><use href="#i-arrow"/></svg></a>
 </section>
@@ -170,68 +169,70 @@
 <!-- Мерч -->
 <section class="sec merch" id="merch">
   <div class="merch__pin">
-  <h2 class="h2"><span class="h">а</span> еще у нас есть <br class="m">мер<span class="h">ч</span></h2>
+  <h2 class="h2">а еще у нас есть <br class="m">мерч</h2>
   <div class="merch__row">
     <div class="merch__card"><h3 class="h3">Плотные х/б футболки размеров S, M и L в чёрном <br class="d">и белом цвете</h3><p class="lead">Наш самый удачный материал</p><a class="btn" href="https://vk.com/standup_voronezh" target="_blank" rel="noopener"><span>купить за 2300<span class="rub">₽</span></span><svg class="i " aria-hidden="true"><use href="#i-shirt"/></svg></a></div>
-    <div class="merch__ph"><div class="merch__t"><img src="assets/merch-1.webp" width="598" height="598" alt="Футболка клуба, фото 1" draggable="false"><img src="assets/merch-2.webp" width="598" height="598" alt="Футболка клуба, фото 2" draggable="false"><img src="assets/merch-3.webp" width="598" height="598" alt="Футболка клуба, фото 3" draggable="false"><img src="assets/merch-4.webp" width="598" height="598" alt="Футболка клуба, фото 4" draggable="false"></div></div>
+    <div class="merch__ph"><div class="merch__t"><img src="assets/merch-1.webp" width="598" height="598" alt="Футболка клуба, фото 1" draggable="false"><img src="assets/merch-2.webp" width="598" height="598" alt="Футболка клуба, фото 2" draggable="false"><img src="assets/merch-3.webp" width="598" height="598" alt="Футболка клуба, фото 3" draggable="false"><img src="assets/merch-4.webp" width="598" height="598" alt="Футболка клуба, фото 4" draggable="false"><img src="assets/merch-5.webp" width="598" height="598" alt="Футболка клуба, фото 5" draggable="false"></div></div>
   </div>
   </div>
-</section>
-
-<!-- Видео -->
-<section class="sec video" id="video">
-  <div class="row"><h2 class="h2"><span class="h">в</span>ыступления <br class="m">в запис<span class="h">И</span></h2><div class="arrs" data-video><button class="arr" type="button" aria-label="Предыдущее видео" data-dir="-1"><svg class="i " aria-hidden="true"><use href="#i-left"/></svg></button><button class="arr" type="button" aria-label="Следующее видео" data-dir="1"><svg class="i " aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
-  <div class="videos"><a class="vid" data-pos="0" href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener"><img src="assets/video-2.webp" width="1011" height="600" alt="Хеллоуинский стендап 2026" loading="lazy"><span class="vid__p"><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span></a><a class="vid" data-pos="1" href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener"><img src="assets/video-3.webp" width="1011" height="600" alt="Дачный брак, Римма Шахназарян" loading="lazy"><span class="vid__p"><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span></a><a class="vid" data-pos="-1" href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener"><img src="assets/video-1.webp" width="1011" height="600" alt="Шоу «Бывшие»" loading="lazy"><span class="vid__p"><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span></a></div>
 </section>
 
 <!-- Заявка -->
 <section class="sec sec--card" id="rent">
   <div class="ask ask--pink">
     <div class="ask__bg laugh" aria-hidden="true"></div>
-    <div class="ask__t"><h2 class="h2">Одолжим сцен<span class="h">у</span>, <br>комиков <br class="m">и чувство <br>юмор<span class="h">а</span></h2><p>Для корпоратива, дня рождения или вашей безумной идеи. Можно у нас в клубе, можно у вас!</p></div>
-    <form class="form" novalidate>
-      <fieldset class="tabs"><legend class="sr">Тема заявки</legend><label><input type="radio" name="topic" value="заказать стендап" checked><span>заказать стендап</span></label><label><input type="radio" name="topic" value="аренда стендап-клуба"><span>аренда стендап-клуба</span></label><label><input type="radio" name="topic" value="сотрудничество"><span>сотрудничество</span></label></fieldset>
-      <div class="form__g"><label class="field"><span class="sr">Имя и Фамилия</span><input type="text" name="name" placeholder="Имя и Фамилия" required autocomplete=name></label><label class="field"><span class="sr">Ваша компания</span><input type="text" name="company" placeholder="Ваша компания" autocomplete=organization></label><label class="field"><span class="sr">Телефон</span><input type="tel" name="phone" placeholder="Телефон" required autocomplete=tel inputmode=tel data-phone></label></div>
-      <label class="check"><input type="checkbox" name="consent" required><span class="check__b"></span><span>Отправляя это сообщение, вы соглашаетесь с <a href="https://docs.google.com/document/d/1JmHeNF2hdAB-hJYIBobEGKCvj-0ME1JE/edit" target="_blank" rel="noopener">Политикой конфиденциальности</a></span></label>
-      <button class="btn" type="submit">оставить заявку<svg class="i " aria-hidden="true"><use href="#i-plane"/></svg></button>
-    </form>
-    <div class="done" hidden tabindex="-1"><p class="done__t">Заявка у нас</p><p>Перезвоним и обсудим детали. Шутки можно начинать придумывать уже сейчас.</p></div>
+    <div class="ask__t"><h2 class="h2">Аренда зала, комики <br class="d">на мероприятие, сотрудничество</h2><p>Для корпоратива, дня рождения или вашей безумной идеи. Можно у нас в клубе, можно у вас!</p></div>
+    <div class="ask__c">
+      <a class="ask__tel" href="tel:+79092109257">+7 (909)-210-9257</a>
+      <p class="ask__l">Наберите Никите, он все расскажет</p>
+      <p class="ask__or"><span>или</span></p>
+      <a class="btn" aria-disabled="true">узнать подробнее<svg class="i " aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- Видео -->
+<section class="sec video" id="video">
+  <div class="row"><h2 class="h2">выступления <br class="m">в записИ</h2><div class="arrs" data-video><button class="arr" type="button" aria-label="Предыдущее видео" data-dir="-1"><svg class="i " aria-hidden="true"><use href="#i-left"/></svg></button><button class="arr" type="button" aria-label="Следующее видео" data-dir="1"><svg class="i " aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
+  <div class="videos"><a class="vid" data-pos="0" href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener"><img src="assets/video-2.webp" width="1011" height="600" alt="Хеллоуинский стендап 2026" loading="lazy"><span class="vid__p"><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span></a><a class="vid" data-pos="1" href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener"><img src="assets/video-3.webp" width="1011" height="600" alt="Дачный брак, Римма Шахназарян" loading="lazy"><span class="vid__p"><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span></a><a class="vid" data-pos="-1" href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener"><img src="assets/video-1.webp" width="1011" height="600" alt="Шоу «Бывшие»" loading="lazy"><span class="vid__p"><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span></a></div>
+</section>
+
+<!-- Акции -->
+<section class="sec sec--card" id="promo">
+  <div class="deal">
+    <div class="deal__bg waves" aria-hidden="true"></div>
+    <h2 class="h2">Промокоды, афиша и подарки <br class="d">на день рождения</h2>
+    <div class="deal__c"><a class="btn" href="https://vk.com/standup_voronezh" target="_blank" rel="noopener">подписаться на акции<svg class="i " aria-hidden="true"><use href="#i-vk"/></svg></a><p>Промокоды каждую неделю и подарок на ДР</p></div>
   </div>
 </section>
 
 <!-- Вопросы -->
 <section class="sec faq" id="faq">
-  <h2 class="h2"><span class="h">п</span>опулярные <br>вопросы</h2>
+  <h2 class="h2">популярные <br>вопросы</h2>
   <div class="faq__l"><details class="qa" name="faq"><summary><span>Как забронировать столик?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>На часть шоу места бронируются бесплатно: нажмите «Бронь» в афише и оставьте контакты. На остальные нужен билет, отдельно бронировать столик не надо.</p></details><details class="qa" name="faq" open><summary><span>Можно выбрать место?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>Гостей рассаживает менеджер зала, по 2–3 человека за столик. Хотите ближе к сцене, приходите к запуску.</p></details><details class="qa" name="faq"><summary><span>Во сколько приходить?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>Двери открываем за 20–60 минут до начала. Точное время указано в афише.</p></details><details class="qa" name="faq"><summary><span>Как вернуть билет?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>Напишите или позвоните нам. За 10 дней до шоу и раньше вернём всю сумму, за 5–9 дней половину, за 3–4 дня 30%. Если шоу отменим мы, вернём всё.</p></details><details class="qa" name="faq"><summary><span>Билет не пришёл на почту. Что делать?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>Он может идти 1–2 дня, загляните и в «Спам». Если шоу уже сегодня, покажите на входе скриншот или чек об оплате.</p></details><details class="qa" name="faq"><summary><span>Есть скидки для компании?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>Да: 15% от трёх билетов и 20% от пяти.</p></details><details class="qa" name="faq"><summary><span>А если я сяду в первый ряд, надо мной будут шутить?</span><span class="qa__b"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg></span></summary><p>Могут. Но по-доброму. Не хотите внимания, скажите менеджеру, посадим подальше.</p></details></div>
 </section>
 
-<!-- Свой вопрос -->
-<section class="sec sec--card" id="question">
-  <div class="ask ask--violet">
-    <div class="ask__bg waves" aria-hidden="true"></div>
-    <div class="ask__t"><h2 class="h2">Остались <br class="m">вопрос<span class="h">ы</span>?<span class="d"><br>Мы на связи</span></h2><p>Напишите, что хотите узнать. Ответим по делу, но за шутки не ручаемся</p></div>
-    <form class="form" novalidate>
-      <div class="form__g form__g--q"><label class="field"><span class="sr">Ваше имя</span><input type="text" name="name" placeholder="Ваше имя" required autocomplete=name></label><label class="field"><span class="sr">Телефон</span><input type="tel" name="phone" placeholder="Телефон" required autocomplete=tel inputmode=tel data-phone></label><label class="field field--area"><span class="sr">Ваш вопрос</span><textarea name="question" placeholder="Ваш вопрос" required></textarea></label></div>
-      <label class="check"><input type="checkbox" name="consent" required><span class="check__b"></span><span>Отправляя это сообщение, вы соглашаетесь с <a href="https://docs.google.com/document/d/1JmHeNF2hdAB-hJYIBobEGKCvj-0ME1JE/edit" target="_blank" rel="noopener">Политикой конфиденциальности</a></span></label>
-      <button class="btn" type="submit">отправить<svg class="i " aria-hidden="true"><use href="#i-plane"/></svg></button>
-    </form>
-    <div class="done" hidden tabindex="-1"><p class="done__t">Вопрос у нас</p><p>Скоро ответим. По делу, а там как пойдёт.</p></div>
-  </div>
-</section>
 </main>
 
 <!-- Контакты -->
 <div class="end">
 <section class="contacts" id="contacts">
-  <a class="map" href="https://yandex.kz/maps/-/CCU8aTCH2C" target="_blank" rel="noopener" aria-label="Открыть на Яндекс Картах"><img class="map__i" src="assets/map.webp" width="1142" height="440" alt="" loading="lazy"><img class="map__o" src="assets/map-outline.svg" width="482" height="332" alt="" loading="lazy"><img class="map__k" src="assets/kommuna.webp" width="462" height="256" alt="" loading="lazy"></a>
+  <div class="map">
+    <a class="map__l" href="https://yandex.kz/maps/-/CCU8aTCH2C" target="_blank" rel="noopener" aria-label="Открыть на Яндекс Картах"><span class="map__in">
+      <picture><source media="(max-width:768px)" srcset="assets/map-m.webp" width="1002" height="1047"><img class="map__i" src="assets/map.webp" width="1729" height="674" alt="" loading="lazy"></picture>
+      <picture class="map__h"><source media="(max-width:768px)" srcset="assets/map-house-m.svg"><img src="assets/map-house.svg" alt=""></picture>
+      <picture class="map__r"><source media="(max-width:768px)" srcset="assets/map-route-m.svg"><img src="assets/map-route.svg" alt=""></picture>
+      <img class="map__k" src="assets/kommuna.webp" width="462" height="256" alt="" loading="lazy">
+    </span></a>
+    <button class="way" type="button" aria-haspopup="dialog"><span class="way__v"><video src="assets/route-loop.mp4" poster="assets/route-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video><svg class="i " aria-hidden="true"><use href="#i-play"/></svg></span><span class="way__t">Как до нас дойти</span></button>
+  </div>
   <div class="place">
-    <h2 class="h3">Приходите, <br class="m">места и шуток <br>хватит <span class="h">в</span>сем</h2>
+    <h2 class="h3">Приходите, <br class="m">места и шуток <br>хватит всем</h2>
     <div class="place__i"><p>Куда</p><a class="h5" href="https://yandex.kz/maps/-/CCU8aTCH2C" target="_blank" rel="noopener">проспект Революции, 39</a></div>
     <div class="place__i"><p>Когда</p><dl class="hours"><div><dt>Пн-чт</dt><dd>19:00 - 22:00</dd></div><div><dt>Пт</dt><dd>19:00 - 00:00</dd></div><div><dt>Сб</dt><dd>17:00 - 00:00</dd></div><div><dt>Вс</dt><dd>17:00 - 22:00</dd></div></dl></div>
     <div class="place__i"><p>Телефон</p><span class="h5"><a href="tel:+79092109257">+7 (909)-210-9257</a></span></div>
     <div class="soc"><a href="https://vk.com/standup_voronezh" target="_blank" rel="noopener" aria-label="ВКонтакте"><svg class="i " aria-hidden="true"><use href="#i-vk"/></svg></a><a href="https://t.me/standupvoronezh" target="_blank" rel="noopener" aria-label="Телеграм"><svg class="i " aria-hidden="true"><use href="#i-tg"/></svg></a><a href="https://www.youtube.com/@standupvoronezh" target="_blank" rel="noopener" aria-label="YouTube"><svg class="i " aria-hidden="true"><use href="#i-yt"/></svg></a></div>
   </div>
-  <div class="promo"><h2 class="h3">Промокоды, <span class="h">а</span>фиша и подарки <br class="m">на день рождени<span class="h">Я</span></h2><a class="btn btn--s" href="https://vk.com/standup_voronezh" target="_blank" rel="noopener">подписаться на акции<svg class="i " aria-hidden="true"><use href="#i-vk"/></svg></a></div>
   <footer class="foot">
     <img class="foot__logo" src="assets/logo.svg" width="197" height="74" alt="Воронежский стендап-клуб" loading="lazy">
     <div class="foot__d" aria-hidden="true"><img class="fd fd--laugh" src="assets/d-laugh.svg" alt="" loading="lazy"><img class="fd fd--curtain" src="assets/d-curtain.svg" alt="" loading="lazy"><img class="fd fd--haha" src="assets/d-haha.svg" alt="" loading="lazy"><img class="fd fd--bomb" src="assets/d-bomb.svg" alt="" loading="lazy"><img class="fd fd--page" src="assets/d-page.svg" alt="" loading="lazy"></div>
@@ -242,6 +243,12 @@
   <div class="group"><img class="group__i" src="assets/group.webp" width="1920" height="842" alt="Комики клуба" loading="lazy"><img class="group__b" src="assets/d-bomb-y.svg" alt="" loading="lazy"><img class="group__p" src="assets/d-page-y.svg" alt="" loading="lazy"><a class="made" href="https://parsly.tech" target="_blank" rel="noopener"><img src="assets/parsly.svg" width="238" height="34" alt="Сделано в Парсли"></a></div>
 </section>
 </div>
+
+<!-- Видео «Как до нас дойти» -->
+<dialog class="wayd" aria-label="Как до нас дойти">
+  <video src="assets/route.mp4" poster="assets/route-poster.webp" controls muted playsinline preload="none"></video>
+  <button class="wayd__x" type="button" aria-label="Закрыть"><svg class="i " aria-hidden="true"><use href="#i-x"/></svg></button>
+</dialog>
 
 <!-- Мобильное меню -->
 <div class="mnav" id="mnav" hidden>
