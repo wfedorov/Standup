@@ -432,11 +432,13 @@ main{position:relative}
   .ticket--3{left:calc(-10*var(--m));top:calc(703*var(--m));z-index:3}
   .ticket--4{left:calc(153*var(--m));top:calc(703*var(--m));z-index:2}
   .ticket__in{gap:0;padding:0}
+  /* на телефоне сначала выезжают два нижних билета, потом два верхних: без дырки под верхними */
+  .tickets .ticket--3{animation-delay:1.05s}.tickets .ticket--4{animation-delay:1.17s}.tickets .ticket--1{animation-delay:1.29s}.tickets .ticket--2{animation-delay:1.41s}
   .ticket__t{font-size:calc(24*var(--m))}.ticket .dt{font-size:calc(10*var(--m));gap:8px}.ticket .dt b{width:3px;height:3px}
 
   .afisha__sale{margin:24px 0;font-size:20px;text-wrap:balance}
   .afisha__sale{margin-bottom:16px!important}
-  .dates{margin:0 -16px 16px;padding:8px 0;border-radius:0}
+  .dates{position:relative;margin:0 -16px 16px;padding:8px 0;border-radius:0}   /* афиша на телефоне лентой, липкие даты не нужны */
   .dates__row,.dates__row.mid,.dates__row.end{padding:0 16px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent)}.dates__row.end{-webkit-mask:none;mask:none}
   .comic--copy{display:none}
   .comic__n{inset:auto 16px 16px;font-size:28px}.comic__n a{width:44px;height:44px}

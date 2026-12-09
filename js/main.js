@@ -63,7 +63,7 @@
     if (!n) { none.style.height = cardHeight() + 'px'; $('p', none).textContent = a === z ? 'Похоже, в\u00a0этот день нет стендапа' : 'Похоже, в\u00a0эти дни нет стендапа'; }
   };
   /* выбрали дату, когда лента уже прилипла к верху: возвращаем к началу списка, чтобы не оказаться в соседнем блоке */
-  const toList = () => { const y = (none.hidden ? grid : none).getBoundingClientRect().top, d = dates.getBoundingClientRect(); if (y < d.bottom - 4) { quietTill = Date.now() + 400; showBar(false); scrollTo({ top: scrollY + y - d.height, behavior: 'instant' }); } };
+  const toList = () => { if (!desk.matches) return;   /* на телефоне лента короткая, подкручивать страницу не нужно */ const y = (none.hidden ? grid : none).getBoundingClientRect().top, d = dates.getBoundingClientRect(); if (y < d.bottom - 4) { quietTill = Date.now() + 400; showBar(false); scrollTo({ top: scrollY + y - d.height, behavior: 'instant' }); } };
   row.addEventListener('click', e => {
     const b = e.target.closest('.day'); if (!b) return;
     const d = b.dataset.d;
