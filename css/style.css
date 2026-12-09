@@ -147,6 +147,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .show__p img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
 .show__b{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:calc(16*var(--u));padding:calc(32*var(--u)) calc(16*var(--u)) calc(24*var(--u));min-height:calc(170*var(--u))}
 .show__t{font:700 max(24px,calc(36*var(--u)))/1 var(--head);text-transform:uppercase}
+.show__t br{display:none}.show.two .show__t br{display:inline}   /* перенос после первого слова, если соседняя карточка в ряду в две строки */
 .show__m{display:flex;flex-wrap:wrap;align-items:center;gap:8px calc(16*var(--u));font-size:max(14px,calc(16*var(--u)))}
 .stub{display:inline-flex;font:700 max(17px,calc(20*var(--u)))/1 var(--head);text-transform:uppercase;height:calc(22px + 12*var(--u));transition:color .2s}
 .stub>span{background:var(--bg);border-radius:4px;display:flex;align-items:center;padding:.14em .4em 0 .5em;transition:background-color .2s}
@@ -438,23 +439,20 @@ main{position:relative}
 
   .afisha__sale{margin:24px 0;font-size:20px;text-wrap:balance}
   .afisha__sale{margin-bottom:16px!important}
-  /* афиша на телефоне лентой: ряд дат просто стоит на месте, без липкости, сдвигов и появления */
-  .dates,.hdr .dates,.dates.reveal{position:relative;top:auto;margin:0 -16px 16px;padding:8px 0;border-radius:0;opacity:1;transform:none;transition:none}
-  html .dates.in .day b,html .dates.in .day small{animation:none}
+  .dates{margin:0 -16px 16px;padding:8px 0;border-radius:0}
   .dates__row,.dates__row.mid,.dates__row.end{padding:0 16px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent)}.dates__row.end{-webkit-mask:none;mask:none}
   .comic--copy{display:none}
   .comic__n{inset:auto 16px 16px;font-size:28px}.comic__n a{width:44px;height:44px}
   .day{width:50px;height:61px;padding:0}.day span{width:50px;border-radius:8px;font-size:24px}.day small{font-size:17px}
   .day.mon{margin-left:0}.day.mon::after{display:none}
   .day.in::before,.day.mon.in::before{inset:0}.day.a::before,.day.mon.a::before{left:25px}.day.z::before{right:25px}
-  /* афиша на телефоне: лента, следующая карточка выглядывает сбоку */
-  .shows{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px;scroll-padding:0 16px;overscroll-behavior-x:contain}
-  .shows::-webkit-scrollbar{display:none}
-  .shows .show.reveal{opacity:1;transform:none;transition:none}   /* в ленте на телефоне карточки стоят сразу, без появления */
-  .show{flex:none;width:min(calc(100vw - 52px),360px);scroll-snap-align:start}
-  .show__p{aspect-ratio:328/410}
-  .show__b{padding:24px 16px;gap:8px;min-height:0}.show__t{font-size:24px}
-  .show__m{font-size:16px;gap:8px 16px}.dt{gap:16px}.stub{height:34px;font-size:20px}
+  /* афиша на телефоне: две карточки в ряд */
+  .shows{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .show{border-radius:16px}.show__p{aspect-ratio:4/5;border-radius:16px}
+  .show__b{justify-content:flex-start;gap:8px;min-height:0;padding:16px 12px 12px}.show__t{font-size:20px;letter-spacing:-1px}
+  .show__m{margin-top:auto;flex-direction:column;align-items:stretch;gap:8px;font-size:14px;font-weight:500}   /* дата и время всегда в 8px над плашкой */
+  .show__m>b,.show .dt b{display:none}.show .dt{gap:16px}.show .dt i{margin-left:8px}
+  .stub{height:34px;font-size:20px}.stub>span:first-child{flex:1;justify-content:center}
   .shows__none img{width:180px}.shows__none p{margin:24px 0 32px;font-size:28px;max-width:280px}.shows__none .btn{width:100%;font-size:24px}
 
   #menu{padding-top:88px}

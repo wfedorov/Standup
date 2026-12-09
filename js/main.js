@@ -58,12 +58,21 @@
     let n = 0;
     shows.forEach((s, i) => { const ok = range ? s.dataset.date >= a && s.dataset.date <= z : i < most; s.hidden = !ok; n += ok; });
     grid.classList.toggle('flt', !!range);
-    if (!desk.matches) grid.scrollLeft = 0;            // телефон: после выбора даты лента начинается с первой карточки
     none.hidden = n > 0;
+    requestAnimationFrame(() => pair());
     if (!n) { none.style.height = cardHeight() + 'px'; $('p', none).textContent = a === z ? 'Похоже, в\u00a0этот день нет стендапа' : 'Похоже, в\u00a0эти дни нет стендапа'; }
   };
   /* выбрали дату, когда лента уже прилипла к верху: возвращаем к началу списка, чтобы не оказаться в соседнем блоке */
-  const toList = () => { if (!desk.matches) return;   /* на телефоне лента короткая, подкручивать страницу не нужно */ const y = (none.hidden ? grid : none).getBoundingClientRect().top, d = dates.getBoundingClientRect(); if (y < d.bottom - 4) { quietTill = Date.now() + 400; showBar(false); scrollTo({ top: scrollY + y - d.height, behavior: 'instant' }); } };
+  /* Телефон: названия в паре карточек одной высоты. Если у соседа две строки, однострочное название делим после первого слова */
+  const pair = () => {
+    shows.forEach(s => s.classList.remove('two'));
+    if (desk.matches) return;
+    const vis = shows.filter(s => !s.hidden), lines = s => { const t = $('.show__t', s); return Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight)); };
+    const n = vis.map(lines);
+    for (let i = 0; i < vis.length; i += 2) if (Math.max(n[i], n[i + 1] || 1) > 1) [i, i + 1].forEach(k => { if (n[k] === 1) vis[k].classList.add('two'); });   /* делим только однострочное, длинное переносится само */
+  };
+  addEventListener('resize', pair); document.fonts?.ready.then(pair);
+  const toList = () => { const y = (none.hidden ? grid : none).getBoundingClientRect().top, d = dates.getBoundingClientRect(); if (y < d.bottom - 4) { quietTill = Date.now() + 400; showBar(false); scrollTo({ top: scrollY + y - d.height, behavior: 'instant' }); } };
   row.addEventListener('click', e => {
     const b = e.target.closest('.day'); if (!b) return;
     const d = b.dataset.d;
