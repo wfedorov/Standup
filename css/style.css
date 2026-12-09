@@ -438,7 +438,9 @@ main{position:relative}
 
   .afisha__sale{margin:24px 0;font-size:20px;text-wrap:balance}
   .afisha__sale{margin-bottom:16px!important}
-  .dates{position:relative;margin:0 -16px 16px;padding:8px 0;border-radius:0}   /* афиша на телефоне лентой, липкие даты не нужны */
+  /* афиша на телефоне лентой: ряд дат просто стоит на месте, без липкости, сдвигов и появления */
+  .dates,.hdr .dates,.dates.reveal{position:relative;top:auto;margin:0 -16px 16px;padding:8px 0;border-radius:0;opacity:1;transform:none;transition:none}
+  html .dates.in .day b,html .dates.in .day small{animation:none}
   .dates__row,.dates__row.mid,.dates__row.end{padding:0 16px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 80px),transparent)}.dates__row.end{-webkit-mask:none;mask:none}
   .comic--copy{display:none}
   .comic__n{inset:auto 16px 16px;font-size:28px}.comic__n a{width:44px;height:44px}
