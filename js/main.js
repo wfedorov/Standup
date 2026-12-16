@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const $ = (s, r = document) => r ? r.querySelector(s) : null;
+  const $$ = (s, r = document) => r ? [...r.querySelectorAll(s)] : [];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* На телефоне адресная строка прячется при прокрутке и шлёт resize. Ширина та же, значит пересчитывать нечего */
@@ -25,6 +25,7 @@
   const FORM_URL = '';
 
   /* ---------- Даты и фильтр афиши ---------- */
+  if ($('.dates')) {
   const dates = $('.dates'), row = $('.dates__row'), shows = $$('.show'), grid = $('.shows'), none = $('.shows__none');
   const iso = d => d.toISOString().slice(0, 10);
   const start = new Date(dates.dataset.from + 'T00:00:00Z');
@@ -43,7 +44,9 @@
   const days = $$('.day');
   /* Сначала дата не выбрана и показаны два ряда ближайших шоу. Клик по дню выбирает день, клик по второму дню собирает период */
   const ROWS = 2, desk = matchMedia('(min-width:769px)');
-  let range = null;
+  let range = null, pages = 1;
+  const more = $('.more');
+  more?.addEventListener('click', () => { pages++; paint(); });
   const cardHeight = () => {                          // высота карточки при выбранной дате: такой же высоты экран «нет стендапа»
     const s = shows[0], was = s.hidden; s.hidden = false; const h = s.offsetHeight; s.hidden = was; return h;
   };
@@ -54,11 +57,13 @@
       b.classList.toggle('in', on); b.classList.toggle('a', d === a); b.classList.toggle('z', d === z);
       b.setAttribute('aria-pressed', on);
     });
-    const most = range || !desk.matches ? Infinity : ROWS * getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const step = (desk.matches ? ROWS : 4) * getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const most = range ? Infinity : more ? step * pages : step;   /* на странице афиши порциями по два ряда */
     let n = 0;
     shows.forEach((s, i) => { const ok = range ? s.dataset.date >= a && s.dataset.date <= z : i < most; s.hidden = !ok; n += ok; });
     grid.classList.toggle('flt', !!range);
     none.hidden = n > 0;
+    if (more) more.hidden = !!range || shows.length <= most;
     requestAnimationFrame(() => pair());
     if (!n) { none.style.height = cardHeight() + 'px'; $('p', none).textContent = a === z ? 'Похоже, в\u00a0этот день нет стендапа' : 'Похоже, в\u00a0эти дни нет стендапа'; }
   };
@@ -99,6 +104,7 @@
   row.addEventListener('scroll', ends, { passive: true });
   paint(); ends();
 
+  }
   /* ---------- Лента комиков: стрелки листают по кругу ---------- */
   $$('.arrs[data-for]').forEach(box => {
     const r = document.getElementById(box.dataset.for), own = [...r.children], n = own.length;
@@ -133,7 +139,7 @@
   /* ---------- Видео ---------- */
   const vids = $$('.vid'), wide = matchMedia('(min-width:769px)');
   const turn = dir => { $('.videos').classList.add('go'); vids.forEach(v => { let p = +v.dataset.pos - dir; if (p < -1) p = 1; if (p > 1) p = -1; v.dataset.pos = p; }); };
-  $('[data-video]').addEventListener('click', e => { const b = e.target.closest('button'); if (b) turn(+b.dataset.dir); });
+  $('[data-video]')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) turn(+b.dataset.dir); });
   vids.forEach(v => v.addEventListener('click', e => { if (wide.matches && v.dataset.pos !== '0') { e.preventDefault(); turn(+v.dataset.pos); } }));
 
   /* ---------- Вопросы: запасной вариант для браузеров без details[name] ---------- */
@@ -167,8 +173,11 @@
   /* ---------- Мобильное меню ---------- */
   const nav = $('#mnav'), opens = $$('.burger[aria-controls]'), close = $('.burger--x');
   let opener = opens[0];
+  let shut = 0;
   const toggle = on => {
-    nav.hidden = !on; opens.forEach(b => b.setAttribute('aria-expanded', on)); document.documentElement.classList.toggle('lock', on);
+    clearTimeout(shut); nav.classList.remove('out');
+    if (on) nav.hidden = false;
+    else nav.hidden = true; opens.forEach(b => b.setAttribute('aria-expanded', on)); document.documentElement.classList.toggle('lock', on);
     $$('body > header, main, .contacts, .bar').forEach(el => { el.inert = on; });
     (on ? close : opener).focus({ preventScroll: true });
   };
@@ -182,7 +191,17 @@
   const bar = $('.top'), first = $('.first');
   let lastY = scrollY, quietTill = 0;
   const showBar = on => { document.documentElement.classList.toggle('hdr', on); bar.inert = !on; };
-  addEventListener('scroll', () => {
+  if (!first && bar) {   /* внутренние страницы: шапка видна вверху, прячется при прокрутке вниз и возвращается при прокрутке вверх */
+    showBar(true);
+    addEventListener('scroll', () => {
+      const y = scrollY, d = y - lastY;
+      if (y < bar.offsetHeight) showBar(true);
+      else if (Math.abs(d) < 6) return;
+      else showBar(d < 0);
+      lastY = y;
+    }, { passive: true });
+  }
+  if (first) addEventListener('scroll', () => {
     const y = scrollY, d = y - lastY;
     if (first.getBoundingClientRect().bottom > 0 || Date.now() < quietTill) showBar(false);
     else if (Math.abs(d) < 6) return;
@@ -197,14 +216,16 @@
   });
 
   /* ---------- Комики без наведения: карточка в центре ленты сама кривляется, потом снова серьёзная. Тап переключает вручную ---------- */
+  if ($('.comics')) {
   const hands = matchMedia('(hover:none), (max-width:768px)'), tape = $('.comics'), faces5 = $$('.comic', tape);
-  let turn5 = 0, joke = 0, inView = false;
+  let turn5 = 0, joke = 0, inView = false, first5 = true;
   const calm = () => faces5.forEach(c => c.classList.remove('on'));
   const shown = () => { const r = tape.getBoundingClientRect(); return faces5.filter(c => { const b = c.getBoundingClientRect(); return b.width && b.left >= r.left - 8 && b.right <= r.right + 8; }); };
   const act = () => {
     clearTimeout(joke); if (!inView || !hands.matches || reduce) return;
     const list = shown(); calm();
-    joke = setTimeout(() => { const c = list[turn5++ % (list.length || 1)]; if (c) c.classList.add('on'); joke = setTimeout(act, 1400); }, 600);
+    const wait = first5 ? 400 + 933 : 400; first5 = false;   /* в первый раз ждём, пока лента доедет, чтобы человек увидел начало */
+    joke = setTimeout(() => { const c = list[turn5++ % (list.length || 1)]; if (c) c.classList.add('on'); joke = setTimeout(act, 933); }, wait);
   };
   new IntersectionObserver(e => { inView = e[e.length - 1].isIntersecting; if (inView) act(); else { clearTimeout(joke); if (hands.matches) calm(); } }, { threshold: .6 }).observe(tape);
   tape.addEventListener('scroll', () => { if (hands.matches) { clearTimeout(joke); calm(); joke = setTimeout(act, 160); } }, { passive: true });
@@ -213,15 +234,30 @@
     const on = !el.classList.contains('on'); clearTimeout(joke); calm(); el.classList.toggle('on', on); joke = setTimeout(act, 5000);
   }));
 
+  }
+  /* ---------- Шутки на мобилке: при листании карточки чуть меняют наклон ---------- */
+  $$('.cm__j').forEach(row => {
+    let rq = 0;
+    const tilt = () => { rq = 0; const r = row.getBoundingClientRect(), mid = r.left + r.width / 2;
+      $$('.joke', row).forEach(j => { const b = j.getBoundingClientRect(), k = Math.max(-1, Math.min(1, (b.left + b.width / 2 - mid) / r.width)); j.style.setProperty('--tilt', (k * 7).toFixed(2) + 'deg'); }); };
+    row.addEventListener('scroll', () => { rq ||= requestAnimationFrame(tilt); }, { passive: true });
+  });
   /* ---------- Появление блоков при прокрутке ---------- */
   if (!reduce) {
-    shows.forEach((el, i) => el.style.setProperty('--d', `${.1 + (i % 5) * .1}s`));
-    const items = $$('.afisha > .h2, .afisha__sale, .dates, .show, .food, .row, .comics, .about__s, .about__h, .about__t, .merch > .h2, .merch__card, .videos, .ask, .deal, .faq > .h2, .qa');
-    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { rootMargin: '64px 0px 0px' });
+    $$('.show').forEach((el, i) => el.style.setProperty('--d', `${.1 + (i % 5) * .1}s`));
+    $$('.mc').forEach(c => $$('.mi', c).forEach((m, i) => m.style.setProperty('--k', Math.min(i, 8))));   // строки меню лесенкой
+    $$('.mp__col').forEach(col => $$('.mc', col).forEach((c, i) => c.style.setProperty('--d', `${(i % 2) * .08}s`)));
+    $$('.cl__g .comic').forEach((c, i) => c.style.setProperty('--d', `${(i % 5) * .06}s`));
+    $$('.joke').forEach((j, i) => j.style.setProperty('--d', `${.15 + i * .12}s`));
+    $$('.wd__c').forEach((c, i) => { c.style.setProperty('--d', `${i * .1}s`); $$('.wd__av img, .wd__d', c).forEach((a, k) => a.style.setProperty('--k', k)); });
+    $$('.ktm__tags li').forEach((t, k) => t.style.setProperty('--k', k));
+    const items = $$('.cph__t, .cph__s, .ktm__p, .impro__t, .impro__s, .impro__r, .abh__t, .hist > .h2, .hc, .sec__d, .wd > .h2, .wd__c, .ctp__t, .doc__nav, .doc__h, .doc__s, .cm__ph, .cm__i, .joke, .cs .row, .cs__r, .cl__t, .cl__g .comic, .afisha > .h2, .afisha__sale, .dates, .show, .food, .row, .comics, .about__s, .about__h, .about__t, .merch > .h2, .merch__card, .videos, .ask, .deal, .faq > .h2, .qa, .mp__t, .mp__h, .mc');
+    const io = new IntersectionObserver(es => requestAnimationFrame(() => requestAnimationFrame(() => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }))), { rootMargin: '64px 0px 0px' });   /* два кадра: стартовое состояние успевает отрисоваться, и блоки на первом экране тоже анимируются */
     items.forEach(el => { el.classList.add('reveal'); io.observe(el); });
   }
 
   /* ---------- Фото в блоке «О клубе»: стоят на местах, пока до блока не долистали, потом едут и плывут за курсором ---------- */
+  if ($('.about')) {
   const about = $('.about'), photos = $$('.about__p'), at = photos.map(() => [0, 0, 0]);   // сдвиг x, y и наклон
   if (!reduce) {
     const mouse = [28, -22, 26, -32, 20, -28, 24, -26];        // сдвиг за курсором, минус: навстречу
@@ -249,13 +285,16 @@
     }, { passive: true });
   }
 
+  }
   /* ---------- На телефоне в слове «Воронежа» меняются лица ---------- */
+  if ($('.first')) {
   const faces = $$('.face'); let face = 0;
   if (!reduce) setInterval(() => {
     if (wide.matches || document.hidden) return;
     faces[face].classList.remove('on'); face = (face + 1) % faces.length; faces[face].classList.add('on');
   }, 2500);
 
+  }
   /* ---------- «Ха-ха» веером по клику. На кнопках и полях молчим ---------- */
   if (!reduce) {
     const words = ['ха-ха', 'хо-хо', 'хе-хе', 'хи-хи'], rnd = (a, b) => a + Math.random() * (b - a);
@@ -290,6 +329,7 @@
   }
 
   /* ---------- Мерч на ПК: карточка слева стоит, прокрутка листает фото справа. На телефоне обычная лента ---------- */
+  if ($('.merch')) {
   const merch = $('.merch'), win = $('.merch__ph'), track = $('.merch__t');
   if (!reduce && merch) {
     let x = 0, raf = 0, dist = 0, hold = 0;
@@ -312,7 +352,9 @@
     addEventListener('scroll', ask, { passive: true }); addEventListener('resize', size); addEventListener('load', size); size();
   }
 
+  }
   /* ---------- Лучи первого экрана и волны на баннерах ---------- */
+  if ($('.waves, .laugh, .first__bg')) {
   const PT = window.PATTERNS;
   if (PT) {
     const html = document.documentElement, TAU = Math.PI * 2, RAD = Math.PI / 180;
@@ -358,6 +400,7 @@
       }
     };
 
+    const U = () => Math.min(1.4, Math.max(.66, innerWidth / 1920));   /* один пиксель макета: узор одного размера на любых баннерах */
     /* Волны: точки узора сдвигаются бегущей волной */
     const fill = (c, shapes, fn) => {
       c.beginPath();
@@ -365,8 +408,8 @@
       c.fill('evenodd');
     };
     const drawWaves = (c, W, H, t) => {                           // круги расходятся от центра, как звук
-      const u = W / 1888, mob = !wide.matches, s = mob ? H * 1.12 / 400 : 1.64 * u, X = 1567, Y = 200;
-      const ox = mob ? W * .95 : -510 * u + X * 1.54 * u, oy = mob ? H * .5 : H * .47;
+      const u = U(), mob = !wide.matches, s = mob ? H * 1.12 / 400 : 1.64 * u, X = 1567, Y = 200;
+      const ox = mob ? W * .95 : W - 1888 * u + (-510 + X * 1.54) * u, oy = mob ? H * .5 : H * .47;
       c.fillStyle = 'rgba(255,255,255,.055)';
       fill(c, PT.waves, (x, y) => {
         const dx = x - X, dy = y - Y, d = Math.hypot(dx, dy) || 1, a = Math.min(1, d / 60), m = 1 + a * (12 * Math.sin(d * .021 - t * 1.7) + 5 * Math.sin(d * .009 - t * 1.1 + dy * .006)) / d;
@@ -374,8 +417,8 @@
       });
     };
     const drawLaugh = (c, W, H, t) => {                           // полосы бегут, как флаг на ветру
-      const u = W / 1888, mob = !wide.matches, s = mob ? Math.max(H * 1.25 / 488, 1.3) : 1.828 * u;
-      const ox = mob ? W * .5 + 700 * s : (-1202 + 3451) * u, oy = H / 2 + 244 * s;
+      const u = U(), mob = !wide.matches, s = mob ? Math.max(H * 1.25 / 488, 1.3) : 1.828 * u;
+      const ox = mob ? W * .5 + 700 * s : W + (-1202 + 3451 - 1888) * u, oy = H / 2 + 244 * s;
       c.fillStyle = 'rgba(255,255,255,.06)';
       fill(c, PT.laugh, (x, y) => [ox - (x + 5 * Math.sin(y * .012 + t * .8)) * s, oy - (y + 11 * Math.sin(x * .0085 + t * 1.3) + 5 * Math.sin(x * .019 - t * .9 + y * .01)) * s]);
     };
@@ -403,10 +446,11 @@
       return true;
     };
     html.classList.add('js');
-    live($('.first__bg'), drawRays, true);
+    if ($('.first__bg') && $('.h1')) live($('.first__bg'), drawRays, true);
     $$('.waves').forEach(b => live(b, drawWaves)); $$('.laugh').forEach(b => live(b, drawLaugh));
   }
 
+  }
   /* ---------- Футер: рисовки вырезаются из жёлтого листа и падают на фото ---------- */
   const foot = $('.foot'), group = $('.group'), wrap = $('.contacts');
   if (window.DOODLES && foot && group) {
@@ -562,14 +606,103 @@
   }
 
   /* ---------- Лица в заголовке стоят на целых пикселях, иначе в конце появления дёргаются ---------- */
+  if ($('.faces')) {
   const facesBox = $('.faces');
   const snap = () => {
-    facesBox.style.left = facesBox.style.top = ''; if (!wide.matches) return;
+    facesBox.style.left = facesBox.style.top = facesBox.style.width = facesBox.style.height = '';
+    if (!wide.matches) return;   /* телефон: размер и положение овала заданы в em, по высоте прописных букв */
     const b = facesBox.getBoundingClientRect(), y = b.top + scrollY;
     facesBox.style.left = Math.round(b.left) - b.left + 'px';
     facesBox.style.top = parseFloat(getComputedStyle(facesBox).top) + Math.round(y) - y + 'px';
   };
   snap(); document.fonts?.ready.then(snap); addEventListener('resize', snap);
+
+  }
+  /* ---------- Комики на странице «Комики»: на телефоне смешное фото открывается касанием ---------- */
+  const cgrid = $('.cl__g');
+  if (cgrid && matchMedia('(hover:none)').matches) cgrid.addEventListener('click', e => {
+    const c = e.target.closest('.comic'); if (!c || e.target.closest('a')) return;
+    const was = c.classList.contains('on'); $$('.comic.on', cgrid).forEach(x => x.classList.remove('on')); c.classList.toggle('on', !was);
+  });
+
+  /* ---------- Страница комика: лента ближайших концертов листается стрелками ---------- */
+  const csr = $('.cs__r');
+  if (csr) $$('[data-cs]').forEach(b => b.addEventListener('click', () => { const c = $('.show', csr); csr.scrollBy({ left: +b.dataset.cs * (c ? c.offsetWidth + 16 : 300), behavior: reduce ? 'auto' : 'smooth' }); }));
+
+  /* ---------- Документы: в содержании подсвечиваем раздел, который сейчас читают; на телефоне содержание свёрнуто ---------- */
+  const toc = $('.doc__toc');
+  if (toc) {
+    if (matchMedia('(max-width:768px)').matches) toc.open = false;
+    const links = $$('a', toc), secs = links.map(a => $(a.getAttribute('href')));
+    const mark = () => { let k = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .35) k = i; }); links.forEach((a, i) => a.classList.toggle('on', i === k)); };
+    addEventListener('scroll', mark, { passive: true }); mark();
+    toc.addEventListener('click', e => { if (e.target.closest('a') && matchMedia('(max-width:768px)').matches) toc.open = false; });
+  }
+
+  /* ---------- Переход на главную с внутренних страниц — без прелоадера ---------- */
+  if (!$('.first')) document.addEventListener('click', e => { if (e.target.closest('a[href="index.html"]')) try { sessionStorage.setItem('nopre', '1'); } catch {} });
+
+  /* ---------- Окно мероприятия: описание → схема зала → «прервать бронирование?» ---------- */
+  const ev = $('.ev');
+  if (ev) {
+    const box = $('.ev__box', ev), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const chip = ([n, f]) => `<li><img src="assets/av-${f}.webp" width="48" height="48" alt="" loading="lazy">${esc(n).replace(' ', ' ')}</li>`;
+    const view = v => { box.dataset.view = v; box.classList.remove('asking'); box.scrollTop = 0; $('.ev__c', box).scrollTop = 0; };
+    const open = d => {
+      $('.ev__p img', ev).src = d.img; $('.ev__p img', ev).alt = 'Афиша: ' + d.n;
+      $$('.ev__t', box)[0].textContent = d.n;
+      $('.ev__dt', ev).innerHTML = `<span class="dt"><span>${d.d} <i>${d.w}</i></span><b></b><span>${d.t}</span></span>`;
+      $('.ev__a', ev).textContent = d.a;
+      $('.ev__host', ev).innerHTML = chip(d.h);
+      $('.ev__us', ev).innerHTML = d.u.map(chip).join('');
+      $('.ev__g--u', ev).hidden = !d.u.length;
+      const book = d.p === 'бронь'; ev.toggleAttribute('data-book', book);
+      if (!book) $('.ev__buy span', ev).textContent = `купить от ${d.p} ₽`;
+      cur = d; resetForm(); view('info'); ev.showModal(); document.documentElement.classList.add('lock');
+    };
+    const shut = () => ev.close();
+    /* бронь: счётчик билетов, проверка полей, экран успеха */
+    const form = $('.ev__form', ev), qv = $('.cnt__v', form), [minus, plus] = $$('.cnt__b', form), MAX = 10;
+    let qty = 1, cur = null;
+    const word = n => n % 10 === 1 && n % 100 !== 11 ? 'билет' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'билета' : 'билетов';
+    const setQty = n => { qty = Math.min(MAX, Math.max(1, n)); qv.textContent = qty; minus.disabled = qty === 1; plus.disabled = qty === MAX; $('.ev__send span', form).textContent = `забронировать ${qty}\u00a0${word(qty)}`; };
+    [minus, plus].forEach(b => b.addEventListener('click', () => setQty(qty + +b.dataset.d)));
+    const good = el => el.type === 'checkbox' ? el.checked : el.type === 'email' ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim()) : el.hasAttribute('data-phone') ? el.value.replace(/\D/g, '').length === 11 : el.value.trim().length > 1;
+    const mark = el => { const ok = good(el); el.closest('label').classList.toggle('err', !ok); el.setAttribute('aria-invalid', !ok); return ok; };
+    form.addEventListener('input', e => { if (e.target.closest('.err')) mark(e.target); });
+    form.addEventListener('change', e => { if (e.target.type === 'checkbox') mark(e.target); });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const bad = $$('[required]', form).filter(el => !mark(el));
+      if (bad.length) { bad[0].focus(); return; }
+      const btn = $('.ev__send', form); btn.disabled = true;
+      try {
+        const data = new FormData(form); data.set('qty', qty); data.set('show', `${cur.n}, ${cur.d} ${cur.t}`);
+        if (FORM_URL) { const r = await fetch(FORM_URL, { method: 'POST', body: data }); if (!r.ok) throw 0; }
+        $('.ev__okt', ev).textContent = `Ждём вас ${cur.d}.${String(new Date().getFullYear()).slice(2)} на\u00a0мероприятие «${cur.n}» в\u00a0${cur.t} по\u00a0адресу проспект Революции,\u00a039!`;
+        view('ok'); $('.ev__ok', ev).focus();
+      } catch { $('.ev__send span', form).textContent = 'не отправилось, ещё раз'; }
+      btn.disabled = false;
+    });
+    const resetForm = () => { form.reset(); $$('.err', form).forEach(l => l.classList.remove('err')); setQty(1); };
+    $('.ev__book', ev).addEventListener('click', () => view('book'));
+    $('.ev__x2', ev).addEventListener('click', shut);
+    $('.ev__home', ev).addEventListener('click', e => { if (!$('.first')) return; e.preventDefault(); shut(); scrollTo({ top: 0, behavior: 'smooth' }); });   // на главной просто закрываем окно
+    const leave = () => { if (['buy', 'book'].includes(box.dataset.view) && !box.classList.contains('asking')) box.classList.add('asking'); else shut(); };   // со схемы зала уходим только через вопрос
+    document.addEventListener('click', e => {
+      const a = e.target.closest('[data-ev]'); if (!a) return;
+      e.preventDefault(); open(JSON.parse(a.dataset.ev));
+    });
+    document.addEventListener('keydown', e => { const a = e.target.closest?.('[data-ev]'); if (a && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(JSON.parse(a.dataset.ev)); } });
+    $('.ev__buy', ev).addEventListener('click', () => view('buy'));
+    $('.ev__back', ev).addEventListener('click', () => view('info'));
+    $$('.ev__x, .ev__close', ev).forEach(b => b.addEventListener('click', leave));
+    $('.ev__go', ev).addEventListener('click', () => box.classList.remove('asking'));
+    $('.ev__out', ev).addEventListener('click', shut);
+    ev.addEventListener('cancel', e => { e.preventDefault(); leave(); });   // Esc
+    ev.addEventListener('click', e => { if (e.target === ev) leave(); });   // клик мимо окна
+    ev.addEventListener('close', () => { document.documentElement.classList.remove('lock'); box.classList.remove('asking'); });
+  }
 
   /* ---------- Видео «Как до нас дойти»: миниатюра крутится без звука, по клику открывается целиком ---------- */
   const way = $('.way'), wayd = $('.wayd');
